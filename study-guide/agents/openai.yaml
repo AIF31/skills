@@ -1,0 +1,5 @@
+policy:
+  allow_implicit_invocation: true
+interface:
+  display_name: "Study Guide"
+  short_description: "Checked study pack for a demo, lecture or exam"

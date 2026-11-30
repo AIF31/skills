@@ -1,0 +1,7 @@
+# Synthetic sample pack: a traffic-light controller demo. Used by scripts/smoke_test.sh.
+id: sample-traffic-light
+title: Traffic light demo
+subtitle: Project defense, 5 minutes
+use_case: project          # project | lecture | exam
+date: 2030-01-15
+minutes: 5

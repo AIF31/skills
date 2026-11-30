@@ -1,0 +1,38 @@
+# Every number or list that appears in more than one deliverable. Synthetic values.
+facts:
+  - {key: clk_freq, value: "100 MHz", status: stated, source: "board manual"}
+  - {key: clk_period, value: "10 ns", status: derived, source: "1 / 100 MHz"}
+  - {key: tick_freq, value: "1 Hz", status: stated, source: "tick_counter.sv"}
+  - {key: tick_cycles, value: "100,000,000", status: derived, source: "100 MHz / 1 Hz"}
+  - {key: tick_bits, value: "27 bits", status: derived, source: "ceil(log2(1e8))"}
+  - {key: green_time, value: "8 s", status: stated, source: "light_fsm.sv"}
+  - {key: yellow_time, value: "3 s", status: stated, source: "light_fsm.sv"}
+  - {key: allred_time, value: "1 s", status: stated, source: "light_fsm.sv"}
+  - {key: ped_green, value: "3 s", status: stated, source: "light_fsm.sv"}
+  - {key: cycle_time, value: "24 s", status: derived, source: "2 x (8 + 3 + 1) s"}
+  - {key: debounce_sample, value: "10 ms", status: stated, source: "debounce.sv"}
+  - {key: debounce_time, value: "20 ms", status: derived, source: "2 equal samples"}
+  - {key: scan_period, value: "1 ms", status: stated, source: "seg_scan.sv"}
+  - {key: digit_refresh, value: "500 Hz", status: derived, source: "2 digits, 1 ms each"}
+  - {key: luts, value: "212 LUTs", status: measured, source: "utilization report (synthetic)"}
+  - {key: ffs, value: "98 flip-flops", status: measured, source: "utilization report (synthetic)"}
+  - {key: wns, value: "+6.1 ns", also: ["6.1 ns"], status: measured, source: "timing report (synthetic)"}
+  - {key: worst_path, value: "3.9 ns", status: measured, source: "timing report (synthetic)"}
+  - {key: uart_bit, value: "8.68 µs", also: ["8.68 us"], status: derived, source: "1 / 115200 baud"}
+  - {key: uart_frame, value: "86.8 µs", status: derived, source: "10 bits per byte"}
+
+lists:
+  - key: light_states
+    noun: states
+    names: ["light FSM", "light_fsm", "state machine"]
+    items:
+      - {id: NS_GREEN, also: ["north-south green"]}
+      - {id: NS_YELLOW, also: ["north-south yellow"]}
+      - {id: ALL_RED_1, also: ["first all-red"]}
+      - {id: EW_GREEN, also: ["east-west green"]}
+      - {id: EW_YELLOW, also: ["east-west yellow"]}
+      - {id: ALL_RED_2, also: ["second all-red"]}
+
+# Numbers that may appear without being facts: general constants, derived one-offs.
+whitelist: ["2 ms", "1 kHz", "115200 baud", "640 px", "480 px", "25.175 MHz", "59.94 Hz", "36 Kbit",
+            "60 Hz", "18 Kbit", "10 bits", "4 s", "50 MHz", "26 bits"]
