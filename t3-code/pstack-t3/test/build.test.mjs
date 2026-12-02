@@ -50,7 +50,7 @@ test("wraps only skills that use Cursor names, with the absolute adapter path", 
 test("launchers adapt command names and preserve the manual-only flag", () => {
   const paths = scratch();
   const result = build({ upstream: fixture(), ...paths });
-  assert.deepEqual(result.exposed, ["alpha", "beta", "poteto-mode", "setup-pstack", "discuss"]);
+  assert.deepEqual(result.exposed, ["alpha", "beta", "poteto-mode", "setup-pstack", "discuss", "team"]);
   const alpha = body(result, "launchers/pstack-alpha/SKILL.md");
   assert.match(alpha, /^---\nname: pstack-alpha\ndescription: "Use for \$pstack-alpha."\ndisable-model-invocation: true\n---/);
   assert.match(alpha, new RegExp(`Read \`${resolve(paths.out)}/skills/alpha/SKILL.md\``));
@@ -218,4 +218,15 @@ test("discuss is added with a manual-only launcher, and an upstream skill of tha
 
   put(upstream, "pstack/skills/discuss/SKILL.md", "---\nname: discuss\ndescription: Theirs.\n---\n\n# Discuss\n");
   assert.deepEqual(build({ upstream, ...paths }).problems, ["upstream now ships skills/discuss, which pstack-t3 adds"]);
+});
+
+test("team is added with a manual-only launcher that leads to Team routing", () => {
+  const paths = scratch();
+  const result = build({ upstream: fixture(), ...paths });
+  assert.deepEqual(result.problems, []);
+  const skill = body(result, "skills/team/SKILL.md");
+  assert.doesNotMatch(skill, /\{\{/);
+  assert.ok(skill.includes(`${resolve(paths.out)}/docs/harness/t3-team.md`));
+  assert.match(body(result, "launchers/pstack-team/SKILL.md"), /^disable-model-invocation: true$/m);
+  assert.ok(result.files.has("launchers/pstack-team/agents/openai.yaml"));
 });

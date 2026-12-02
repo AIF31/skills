@@ -64,6 +64,7 @@ Every skill and playbook below runs from `~/.agents/pstack-t3`. "Adapter rows" l
 | `swarm` | `$pstack-swarm` | .cursor/rules/, Run another pstack skill, `Task`, `environment: "cloud"`, `run_in_background: true`, claude-, cloud_base_branch, generalPurpose, inherit-parent, pstack-models.mdc, todolist | Writers and SHA-checking workers use worktree delegates. Results are read after T3's completion wake, never polled. |
 | `tdd` | `$pstack-tdd` | none |  |
 | `teach` | `$pstack-teach` | Run another pstack skill |  |
+| `team` | `$pstack-team` | none | Added by pstack-t3, not part of upstream pstack. Starts Team routing for one job. |
 | `technical-writing` | `$pstack-technical-writing` | Run another pstack skill |  |
 | `typescript-best-practices` | `$pstack-typescript-best-practices` | none |  |
 | `unslop` | `$pstack-unslop` | none |  |
