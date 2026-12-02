@@ -4,7 +4,7 @@
 
 import { execFileSync } from "node:child_process";
 
-const USAGE = "usage: scope-check.mjs --base <commit> --head <commit> (--allow <glob>... | --read-only) [--repo <dir>]";
+const USAGE = "usage: scope-check.mjs --base <commit> --head <commit> (--allow <glob>... | --read-only) [--worktree <dir>] [--repo <dir>]";
 
 function globToRegExp(glob) {
   const pattern = glob.replace(/^\.\//, "").replace(/\/$/, "/**");
@@ -25,7 +25,7 @@ function parse(argv) {
   for (let i = 0; i < argv.length; i++) {
     const value = argv[i + 1];
     if (argv[i] === "--read-only") options.readOnly = true;
-    else if (["--base", "--head", "--repo", "--allow"].includes(argv[i]) && value && !value.startsWith("--")) {
+    else if (["--base", "--head", "--repo", "--worktree", "--allow"].includes(argv[i]) && value && !value.startsWith("--")) {
       if (argv[i] === "--allow") options.allow.push(value);
       else options[argv[i].slice(2)] = value;
       i++;
@@ -37,7 +37,7 @@ function parse(argv) {
 }
 
 try {
-  const { base, head, allow, repo, readOnly } = parse(process.argv.slice(2));
+  const { base, head, allow, repo, worktree, readOnly } = parse(process.argv.slice(2));
   const git = (...args) => execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
   const commit = (ref) => git("rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`).trim();
   const [from, to] = [commit(base), commit(head)];
@@ -48,6 +48,10 @@ try {
   }
   // Every commit, not only the end state: a file added and removed again still counts as touched.
   const touched = new Set(git("log", "-z", "--format=", "--name-only", "--no-renames", "-m", `${from}..${to}`).split("\0").map((path) => path.trim()).filter(Boolean));
+  if (worktree) {
+    const status = execFileSync("git", ["-C", worktree, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
+    for (const line of status.split("\0")) if (line) touched.add(line.slice(3));
+  }
   const rules = allow.map(globToRegExp);
   const outside = [...touched].filter((path) => readOnly || !rules.some((rule) => rule.test(path))).sort();
   if (outside.length > 0) {

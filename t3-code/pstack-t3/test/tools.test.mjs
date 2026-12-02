@@ -56,6 +56,18 @@ test("scope check blocks any change from a report-only task", () => {
   assert.equal(scope(r, r.commit({ "src/a.ts": "c\n" }), "--read-only").status, 1);
 });
 
+test("scope check with a worktree also sees uncommitted and untracked files", () => {
+  const r = repo();
+  writeFileSync(join(r.dir, "src/a.ts"), "edited\n");
+  writeFileSync(join(r.dir, "left behind.txt"), "x\n");
+  assert.equal(scope(r, r.base, "--read-only").status, 0, "commits alone look clean");
+  const dirty = scope(r, r.base, "--read-only", "--worktree", r.dir);
+  assert.equal(dirty.status, 1);
+  assert.match(dirty.stdout, /^left behind\.txt$/m);
+  assert.match(dirty.stdout, /^src\/a\.ts$/m);
+  assert.equal(scope(r, r.base, "--allow", "**", "--worktree", join(r.dir, "missing")).status, 2);
+});
+
 test("scope check never passes when it cannot run", () => {
   const r = repo();
   assert.equal(scope(r, "nope", "--allow", "**").status, 2);

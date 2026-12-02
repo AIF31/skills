@@ -31,7 +31,9 @@ Tasks never carry patient records, passwords, keys, or tokens. Point at syntheti
 
 ## 3. Brief
 
-Every worker is `delegate_task` with `isolation: "worktree"`, `target` from the role, and its effort under the option ID the model lists (`thinking` for Mistral Vibe). Leave `runtimeMode` unset.
+Every worker is `delegate_task` with `isolation: "worktree"`, `target` from the role, and its effort under the option ID the model lists (`thinking` for Mistral Vibe). Leave `runtimeMode` unset. Run `git rev-parse HEAD` for every brief and use that SHA as the base: taking a finished commit moves where the next worker starts.
+
+A reading brief says how many items the answer must cover, or how to list them all, and defines every grouping word it uses, such as "certain".
 
 A `minor worker` gets this brief in place of the adapter's delegate header:
 
@@ -51,8 +53,8 @@ End with: PASS, ISSUES, or BLOCKED. Then your last commit SHA or "none", each co
 
 For each result, in this order:
 
-1. Run `node {{PSTACK}}/tools/scope-check.mjs --base <sha> --head <sha> --allow <glob> ...`, or `--read-only` for a report-only task. Exit 1 blocks the merge. Either send the work back or accept the extra files with a written reason.
-2. Read the whole diff, and run the check command yourself.
+1. Run `node {{PSTACK}}/tools/scope-check.mjs --base <sha> --head <sha> --worktree <worker checkout> --allow <glob> ...`, or `--read-only` for a report-only task. `git worktree list` shows the checkout; `--worktree` also checks files the worker left uncommitted. Exit 1 blocks the merge. Either send the work back or accept the extra files with a written reason.
+2. Read the whole diff, and run the check command yourself. For a report, count the items against your own list.
 3. If the diff touches anything risky, get one independent review under `review of Mistral work`.
 4. Take the commit per Moving commits, then run the project's checks on the combined result.
 
@@ -60,7 +62,7 @@ A wrong result gets one more try: a new `delegate_task` with your findings. If t
 
 ## 5. Record
 
-Log every worker task once its outcome is known, including failures:
+Log one line per part and model once its outcome is known, including failures. A retry by the same model raises `tries` on that line; a takeover gets its own line. When you fix something in a result yourself, count it in `reviewIssues` and set `firstTry` to false.
 
 ```
 node {{PSTACK}}/tools/task-log.mjs add '{"project":"<name>","provider":"mistral_vibe","model":"<exact ID>","effort":"high","lead":"claude","type":"test","result":"accepted","firstTry":true,"tries":1,"takeover":false,"reviewIssues":0,"outsideEdits":0,"minutes":4}'
