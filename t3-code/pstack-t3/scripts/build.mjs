@@ -82,7 +82,9 @@ const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // A Cursor model slug in backticks, such as `claude-opus-5-5-xhigh-fast`.
 const MODEL_SLUG = /`(?:claude|gemini|grok|gpt)-[a-z0-9][a-z0-9.-]*`/;
 // Skills whose spawn instructions must route through the T3 Model policy.
-const POLICY_SKILLS = ["how", "why", "reflect", "architect", "arena", "swarm"];
+const POLICY_SKILLS = ["how", "why", "reflect", "architect", "arena", "swarm", "discuss"];
+// Skills this package adds. Upstream ships none of them; their whole source is the template.
+const ADDED = ["discuss"];
 
 // Skills in the README's table that get no launcher, with the reason. They stay readable in the tree.
 const UNEXPOSED = {
@@ -101,6 +103,7 @@ const NOTES = {
   recall: "Transcript reads map to `t3_thread_read` and `t3_thread_search` first, then raw provider logs.",
   reflect: "Transcript and skill paths map per the adapter's Paths section.",
   "show-me-your-work": "Trail paths map per the adapter's Paths section.",
+  discuss: "Added by pstack-t3, not part of upstream pstack. Plans stay in `~/.agents/plans/`.",
   "create-verification-skill": "Writes project skills to `.agents/skills/` with a `.claude/skills/` symlink.",
 };
 
@@ -187,7 +190,7 @@ ${manualOnly ? "disable-model-invocation: true\n" : ""}---
 
 # ${PREFIX}${name}
 
-Launcher for the pstack \`${name}\` skill (pstack ${version}) under T3 Code.
+Launcher for the ${ADDED.includes(name) ? `\`${name}\` skill that pstack-t3 adds to pstack` : `pstack \`${name}\` skill`} (pstack ${version}) under T3 Code.
 
 1. If you have not read it in this session, read \`${pstackDir}/${ADAPTER}\`. It maps pstack's Cursor names to T3 Code tools, and its rules win over pstack's where they conflict.
 2. Read \`${skillDir}/SKILL.md\` and follow it for this request, with the user's message as its input. Resolve the skill's relative paths against \`${skillDir}/\`.
@@ -262,6 +265,10 @@ export function build({ upstream, out, models }) {
   const skills = readdirSync(skillsDir).filter((name) => existsSync(join(skillsDir, name, "SKILL.md")));
 
   const classes = new Map();
+  for (const name of ADDED) {
+    if (skills.includes(name)) problems.push(`upstream now ships skills/${name}, which pstack-t3 adds`);
+    else classes.set(name, { uses: new Set(), wrap: false, source: fill(readFileSync(join(SKILL_TEMPLATES, `${name}.md`), "utf8")) });
+  }
   for (const skill of skills) {
     const dir = join(skillsDir, skill);
     const others = skills.filter((name) => name !== skill).join("|");
@@ -293,7 +300,7 @@ export function build({ upstream, out, models }) {
   const readme = readFileSync(join(pstack, "README.md"), "utf8");
   const listed = readmeSkills(readme);
   if (!listed) problems.push("README.md has no 'all skills' table to choose launchers from");
-  const exposed = [...new Set([...(listed ?? []), "poteto-mode", "setup-pstack"])].filter(
+  const exposed = [...new Set([...(listed ?? []), "poteto-mode", "setup-pstack", ...ADDED])].filter(
     (name) => classes.has(name) && !(name in UNEXPOSED),
   );
   for (const name of listed ?? []) if (!classes.has(name)) problems.push(`README.md lists /${name}, which has no SKILL.md`);
@@ -307,6 +314,7 @@ export function build({ upstream, out, models }) {
   files.set("plugin.json", file(join(pstack, "plugin.json")));
   files.set(ADAPTER, text(adapter));
   files.set(TEAM, text(team));
+  for (const name of ADDED) files.set(`skills/${name}/SKILL.md`, text(classes.get(name).source));
   for (const path of walk(TOOLS)) files.set(`tools/${relative(TOOLS, path)}`, file(path));
 
   const adapterPath = join(outDir, ADAPTER);
@@ -405,7 +413,7 @@ ${mappingTable([
   const source = { generator: "pstack-t3", pstackVersion: version, upstreamCommit: gitHead(root), adapterSha256: adapterHash, launchers: exposed.map((name) => `${PREFIX}${name}`) };
   files.set(MARKER, text(`${JSON.stringify(source, null, 2)}\n`));
 
-  return { problems, files, exposed, wrapped: [...classes.values()].filter(({ wrap }) => wrap).length, skills: skills.length };
+  return { problems, files, exposed, wrapped: [...classes.values()].filter(({ wrap }) => wrap).length, skills: classes.size };
 }
 
 export function check(files, out) {

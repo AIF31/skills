@@ -17,6 +17,7 @@ Every skill and playbook below runs from `~/.agents/pstack-t3`. "Adapter rows" l
 | `correct` | `$pstack-correct` | none |  |
 | `create-formal-verification-skill` | `$pstack-create-formal-verification-skill` | Run another pstack skill |  |
 | `create-verification-skill` | `$pstack-create-verification-skill` | .cursor/skills/, Run another pstack skill, `control-ui` or `control-cli` | Writes project skills to `.agents/skills/` with a `.claude/skills/` symlink. |
+| `discuss` | `$pstack-discuss` | none | Added by pstack-t3, not part of upstream pstack. Plans stay in `~/.agents/plans/`. |
 | `figure-it-out` | `$pstack-figure-it-out` | Run another pstack skill, todolist |  |
 | `how` | `$pstack-how` | `Task`, `readonly: true`, generalPurpose |  |
 | `in-your-own-words` | `$pstack-in-your-own-words` | none |  |

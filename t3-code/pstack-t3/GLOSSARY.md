@@ -30,6 +30,13 @@ A test or small change whose files are known, whose result a command can check, 
 **Risky**:
 Touching login, permissions, patient or money data, database changes, or important calculations.
 
+**Seat**:
+One model's place in a panel or a discussion.
+
+**Discussion**:
+Seats that each plan the same job, then comment and reply, before the user approves one plan.
+_Avoid_: Council, debate
+
 **Backup**:
 The approved model that continues a part after a usage-limit error stopped its worker.
 _Avoid_: Fallback
