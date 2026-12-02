@@ -40,7 +40,8 @@ Child agents receive an explicit brief with the goal, inputs, permitted writes, 
 - A command is absent from the picker: verify its launcher link, then restart the agent session. Most launchers are explicit-only and are intentionally absent from automatic model discovery.
 - Workers overwrite each other: give writers separate T3-managed worktrees.
 - A run claims success from a build alone: ask for the actual behavior check and evidence.
-- A requested model is unavailable: report it and ask for a replacement; retain the saved choice.
+- A requested model is unavailable: report it and ask for a replacement; retain the saved choice. After a usage-limit error, the approved backups are in [Team routing](~/.agents/pstack-t3/docs/harness/t3-team.md).
+- How good is each model's work: run `node ~/.agents/pstack-t3/tools/task-log.mjs summary`.
 
 Cursor Automations and built-in custom modes are not installed by this integration. A requested scheduled task uses T3 scheduling. Existing Bugbot comments can be reviewed through the forge; starting a missing Cursor feature is skipped with a clear reason. The project driver, CLI, or test harness verifies behavior; browser preview tools require a browser-work request.
 

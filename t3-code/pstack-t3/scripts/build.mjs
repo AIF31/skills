@@ -23,8 +23,11 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ADAPTER_TEMPLATE = join(HERE, "..", "adapter", "t3-code.md");
+const TEAM_TEMPLATE = join(HERE, "..", "adapter", "team.md");
+const TOOLS = join(HERE, "..", "adapter", "tools");
 const SKILL_TEMPLATES = join(HERE, "..", "adapter", "skills");
 const ADAPTER = "docs/harness/t3-code.md";
+const TEAM = "docs/harness/t3-team.md";
 const GUIDE = "docs/guide";
 const MARKER = "SOURCE.json";
 const PREFIX = "pstack-";
@@ -253,7 +256,9 @@ export function build({ upstream, out, models }) {
   }
 
   const template = readFileSync(ADAPTER_TEMPLATE, "utf8");
-  const adapter = template.replaceAll("{{PSTACK}}", outDir).replaceAll("{{MODELS}}", resolve(models));
+  const fill = (value) => value.replaceAll("{{PSTACK}}", outDir).replaceAll("{{MODELS}}", resolve(models));
+  const adapter = fill(template);
+  const team = fill(readFileSync(TEAM_TEMPLATE, "utf8"));
   const skills = readdirSync(skillsDir).filter((name) => existsSync(join(skillsDir, name, "SKILL.md")));
 
   const classes = new Map();
@@ -301,6 +306,8 @@ export function build({ upstream, out, models }) {
   files.set("LICENSE", file(join(pstack, "LICENSE")));
   files.set("plugin.json", file(join(pstack, "plugin.json")));
   files.set(ADAPTER, text(adapter));
+  files.set(TEAM, text(team));
+  for (const path of walk(TOOLS)) files.set(`tools/${relative(TOOLS, path)}`, file(path));
 
   const adapterPath = join(outDir, ADAPTER);
   const line =
@@ -312,7 +319,7 @@ export function build({ upstream, out, models }) {
   }
 
   for (const [path, entry] of files) {
-    if (!path.endsWith(".md") || path === ADAPTER) continue;
+    if (!path.endsWith(".md") || path === ADAPTER || path === TEAM) continue;
     entry.bytes = Buffer.from(t3Markdown(path, entry.bytes.toString("utf8"), { outDir, models, skills: exposed }));
   }
 
@@ -337,7 +344,7 @@ export function build({ upstream, out, models }) {
   };
   const has = (path) => files.has(path) || [...files.keys()].some((key) => key.startsWith(`${path}/`));
   for (const [path, entry] of files) {
-    if (!path.endsWith(".md") || path === ADAPTER) continue;
+    if (!path.endsWith(".md") || path === ADAPTER || path === TEAM) continue;
     entry.bytes = Buffer.from(
       entry.bytes.toString("utf8").replace(LINK, (link, href) => {
         const target = resolveLink(path, href);
@@ -394,7 +401,7 @@ ${mappingTable([
 `;
   files.set("MAPPING.md", text(mapping));
 
-  const adapterHash = createHash("sha256").update(adapter).digest("hex");
+  const adapterHash = createHash("sha256").update(adapter).update(team).digest("hex");
   const source = { generator: "pstack-t3", pstackVersion: version, upstreamCommit: gitHead(root), adapterSha256: adapterHash, launchers: exposed.map((name) => `${PREFIX}${name}`) };
   files.set(MARKER, text(`${JSON.stringify(source, null, 2)}\n`));
 

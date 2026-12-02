@@ -2,7 +2,7 @@
   "generator": "pstack-t3",
   "pstackVersion": "0.15.50",
   "upstreamCommit": "398a4386fc824cb5e5aa538b156fccc93c73857a",
-  "adapterSha256": "72b1e97d942b83ff58bcb67ac208a343947c5166f8c3e86cb346a20b7dd4b0a8",
+  "adapterSha256": "de362667e47c812fe1946ba6eaf2d05cc648ee932bcd3f71809122f388da38c0",
   "launchers": [
     "pstack-poteto-mode",
     "pstack-poteto-help",

@@ -16,3 +16,17 @@ An assessment of an artifact by a fresh agent that did not produce it. The chose
 
 **Panel**:
 A group of agents assigned to generate or assess alternatives within one pstack task.
+
+**Lead**:
+The session the user started. It splits a job, hands parts to workers, checks their results, and reports.
+_Avoid_: Orchestrator, coordinator
+
+**Minor task**:
+A part whose files are known, whose result can be checked, and that is not risky.
+
+**Risky**:
+Touching login, permissions, patient or money data, database changes, or important calculations.
+
+**Backup**:
+The approved model that continues a part after a usage-limit error stopped its worker.
+_Avoid_: Fallback

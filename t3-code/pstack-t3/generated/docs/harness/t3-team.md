@@ -1,0 +1,89 @@
+# Team routing in T3 Code
+
+You are the lead: the session the user started. Split the job, hand parts to workers, check every result, and report. Read [the T3 adapter](~/.agents/pstack-t3/docs/harness/t3-code.md) and `~/.agents/pstack-models.md` first; they own spawn mechanics, Moving commits, and model choice. This file owns who does what.
+
+Do the work yourself, without workers, when the user says "solo", when the job is a quick fix, or when you are a delegate.
+
+## 1. Split
+
+Split a job with two or more separate parts, or one long minor task. Give each part: a goal, the exact files it may write, what it needs first, and a check command with its expected result.
+
+Parts that share a file or need another part's result run in order. Everything else runs at the same time, across both models. Commit before you delegate: a worker's checkout starts from your last commit.
+
+## 2. Route
+
+A part is **risky** when it touches login, permissions, patient or money data, database changes, or important calculations.
+
+A part is **minor** when all three hold:
+
+- its files are known now;
+- a check command or a concrete question decides whether it is right;
+- it is not risky.
+
+| Part | Goes to |
+| --- | --- |
+| Minor: reading code, tests, small well-defined changes | `minor worker` |
+| Everything else, and anything you are unsure about | The matching role in `~/.agents/pstack-models.md` |
+
+At most 5 Codex workers and reviewers run at once, not counting you. Mistral workers have no fixed limit. After a "too many requests" error, let the running ones finish before you start more.
+
+Tasks never carry patient records, passwords, keys, or tokens. Point at synthetic data instead.
+
+## 3. Brief
+
+Every worker is `delegate_task` with `isolation: "worktree"`, `target` from the role, and its effort under the option ID the model lists (`thinking` for Mistral Vibe). Leave `runtimeMode` unset.
+
+A `minor worker` gets this brief in place of the adapter's delegate header:
+
+```
+You are a worker for one task. Do it yourself and start no subagents.
+Goal: <one or two sentences>.
+Base commit: <full SHA>. Run `git rev-parse HEAD` first and stop if it differs.
+Read first: <paths>.
+You may write only: <paths or globs, or "nothing: report only">.
+Check: <command> must give <expected result>.
+Commit after each working step. Stay in this checkout: no push, no merge, no other branch.
+If you need another file or the goal is unclear, stop and report BLOCKED.
+End with: PASS, ISSUES, or BLOCKED. Then your last commit SHA or "none", each command you ran with its result, and what you did not check.
+```
+
+## 4. Check
+
+For each result, in this order:
+
+1. Run `node ~/.agents/pstack-t3/tools/scope-check.mjs --base <sha> --head <sha> --allow <glob> ...`, or `--read-only` for a report-only task. Exit 1 blocks the merge. Either send the work back or accept the extra files with a written reason.
+2. Read the whole diff, and run the check command yourself.
+3. If the diff touches anything risky, get one independent review under `review of Mistral work`.
+4. Take the commit per Moving commits, then run the project's checks on the combined result.
+
+A wrong result gets one more try: a new `delegate_task` with your findings. If that is wrong too, give the part to `worker default`.
+
+## 5. Record
+
+Log every worker task once its outcome is known, including failures:
+
+```
+node ~/.agents/pstack-t3/tools/task-log.mjs add '{"project":"<name>","provider":"mistral_vibe","model":"<exact ID>","effort":"high","lead":"claude","type":"test","result":"accepted","firstTry":true,"tries":1,"takeover":false,"reviewIssues":0,"outsideEdits":0,"minutes":4}'
+```
+
+Add `"reason"` when you accept outside edits: one plain sentence with no code, prompts, or personal data. `task-log.mjs --help` lists the values. `task-log.mjs summary` answers how each model is doing.
+
+## When a usage limit stops a worker
+
+Start a backup only after a real usage-limit error. Tell the user each time in one line and keep going:
+
+| Who ran out | Backup |
+| --- | --- |
+| Mistral | Newest Sol at medium, then stop and ask |
+| Codex, a medium part | `minor worker`, then Opus high reviews every result |
+| Codex, a hard or risky part | Opus high, then stop and ask |
+| A reviewer | Wait or ask; every required review still happens |
+| You, the lead | Stop. The user continues on the other provider |
+
+Check the stopped worker's last commit first, then start the backup from it by naming that SHA as the base and telling the worker to run `git checkout --detach <sha>`. Log the stopped task with `"result":"limit"`.
+
+These backups are the only switches the user approved, and they cover subscriptions only. Any other unavailable provider, or anything that would spend paid credits, stops and asks.
+
+## Report
+
+Say which parts went to which model, what you checked, any backup or takeover, and what is left.

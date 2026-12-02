@@ -180,3 +180,24 @@ test("fails when a skill still starts agents without the T3 Model policy", () =>
   const result = build({ upstream, ...scratch() });
   assert.ok(result.problems.some((problem) => problem.includes("skills/how/SKILL.md starts agents without the T3 Model policy")));
 });
+
+test("team routing and its tools are generated, and each Mistral rule has its adapter wording", () => {
+  const paths = scratch();
+  const result = build({ upstream: fixture(), ...paths });
+  assert.deepEqual(result.problems, []);
+  const team = body(result, "docs/harness/t3-team.md");
+  assert.ok(team.includes(resolve(paths.models)));
+  for (const [, name] of team.matchAll(/tools\/([a-z-]+\.mjs)/g)) assert.ok(result.files.has(`tools/${name}`), name);
+  for (const name of ["scope-check.mjs", "task-log.mjs"]) assert.ok(result.files.get(`tools/${name}`).executable, name);
+  const adapter = body(result, "docs/harness/t3-code.md");
+  for (const term of ["review of Mistral work", "minor worker", "newest-sol", "`thinking` for Mistral Vibe"]) assert.ok(adapter.includes(term), term);
+  assert.ok(adapter.includes(`${resolve(paths.out)}/docs/harness/t3-team.md`));
+});
+
+test("the approved profile has every role setup keeps, and no role setup does not know", () => {
+  const profile = readFileSync(new URL("../config/pstack-models.md", import.meta.url), "utf8");
+  const setup = readFileSync(new URL("../adapter/skills/setup-pstack.md", import.meta.url), "utf8");
+  const saved = profile.split("\n").filter((line) => line && !line.startsWith("#")).map((line) => line.split(":")[0]);
+  const known = [...setup.matchAll(/^ {3}- `([^`]+)`$/gm)].map(([, role]) => role);
+  assert.deepEqual([...saved].sort(), [...known].sort());
+});
