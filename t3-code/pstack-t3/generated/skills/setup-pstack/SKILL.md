@@ -33,6 +33,7 @@ Read [the T3 adapter](~/.agents/pstack-t3/docs/harness/t3-code.md), then the cur
    - `arena cross-judge pool`
    - `swarm workers`
    - `architect runners`
+   - `discuss seats`
    - `interrogate reviewers`
    - `review of GPT work`
    - `review of Claude work`

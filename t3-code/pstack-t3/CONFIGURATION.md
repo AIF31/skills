@@ -20,6 +20,7 @@ Approved in the design interview, including the final high-effort changes. The l
 - Workers run on Auto in their own checkout. The lead checks every result; unassigned edits block the merge until accepted with a reason.
 - Risky Mistral work gets a review from the premium family that is not leading.
 - Backups start only after a usage-limit error, follow the table in `adapter/team.md`, and never use paid credits. They continue from the stopped worker's last commit.
+- For a big or risky job the lead suggests `$pstack-discuss` and waits for a yes or no. Seats live in `discuss seats`; more models can join after testing. At most two comment rounds; the user settles what is left and approves the plan.
 - Each task is recorded in `~/.agents/pstack-task-log.jsonl`, on this computer only, without code, prompts, or personal data.
 
 ## Approved role mapping
@@ -46,6 +47,7 @@ All named models were reported available by T3 capabilities during this intervie
 | arena cross-judge pool | claudeAgent/claude-opus-5-5 high, codex/newest-sol high |
 | swarm workers | codex/newest-sol high |
 | architect runners | codex/newest-sol high, claudeAgent/claude-opus-5-5 high |
+| discuss seats | claudeAgent/claude-opus-5-5 high, codex/newest-sol high |
 | interrogate reviewers | codex/newest-sol high, claudeAgent/claude-opus-5-5 high |
 
 Documentation override: Terra medium for writing/editing docs and explanations, including work otherwise routed to a broader prose role. The generated role schema and model rule include a dedicated `documentation` role.
@@ -56,7 +58,7 @@ Arena selects one judge from a different family than the coordinator, in pool or
 
 ## Implementation
 
-- Two seats for arena, architect, and interrogate; one reviewer for ordinary reviews.
+- Two seats for arena, architect, interrogate, and discuss; one reviewer for ordinary reviews.
 - Team routing (`adapter/team.md`) and its two tools (`adapter/tools/`) are generated with the adapter.
 - Generator-owned T3 setup/help templates and routing instructions preserve these choices across rebuilds.
 - Upstream Cursor source remains unchanged. Operational model instructions are adapted; legacy mechanics and background guide pages are interpreted through the T3 adapter.

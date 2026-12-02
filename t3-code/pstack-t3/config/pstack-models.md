@@ -34,6 +34,7 @@ arena runners: codex/newest-sol high, claudeAgent/claude-opus-5-5 high
 arena cross-judge pool: claudeAgent/claude-opus-5-5 high, codex/newest-sol high
 swarm workers: codex/newest-sol high
 architect runners: codex/newest-sol high, claudeAgent/claude-opus-5-5 high
+discuss seats: claudeAgent/claude-opus-5-5 high, codex/newest-sol high
 interrogate reviewers: codex/newest-sol high, claudeAgent/claude-opus-5-5 high
 review of GPT work: claudeAgent/claude-opus-5-5 high
 review of Claude work: codex/newest-sol high

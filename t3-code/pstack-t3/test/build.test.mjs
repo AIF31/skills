@@ -50,7 +50,7 @@ test("wraps only skills that use Cursor names, with the absolute adapter path", 
 test("launchers adapt command names and preserve the manual-only flag", () => {
   const paths = scratch();
   const result = build({ upstream: fixture(), ...paths });
-  assert.deepEqual(result.exposed, ["alpha", "beta", "poteto-mode", "setup-pstack"]);
+  assert.deepEqual(result.exposed, ["alpha", "beta", "poteto-mode", "setup-pstack", "discuss"]);
   const alpha = body(result, "launchers/pstack-alpha/SKILL.md");
   assert.match(alpha, /^---\nname: pstack-alpha\ndescription: "Use for \$pstack-alpha."\ndisable-model-invocation: true\n---/);
   assert.match(alpha, new RegExp(`Read \`${resolve(paths.out)}/skills/alpha/SKILL.md\``));
@@ -200,4 +200,22 @@ test("the approved profile has every role setup keeps, and no role setup does no
   const saved = profile.split("\n").filter((line) => line && !line.startsWith("#")).map((line) => line.split(":")[0]);
   const known = [...setup.matchAll(/^ {3}- `([^`]+)`$/gm)].map(([, role]) => role);
   assert.deepEqual([...saved].sort(), [...known].sort());
+});
+
+test("discuss is added with a manual-only launcher, and an upstream skill of that name is refused", () => {
+  const paths = scratch();
+  const upstream = fixture();
+  const result = build({ upstream, ...paths });
+  const skill = body(result, "skills/discuss/SKILL.md");
+  assert.doesNotMatch(skill, /\{\{/);
+  assert.ok(skill.includes(resolve(paths.models)));
+  const launcher = body(result, "launchers/pstack-discuss/SKILL.md");
+  assert.match(launcher, /^disable-model-invocation: true$/m);
+  assert.ok(launcher.includes(`${resolve(paths.out)}/skills/discuss/SKILL.md`));
+  assert.ok(result.files.has("launchers/pstack-discuss/agents/openai.yaml"));
+  assert.ok(body(result, "docs/harness/t3-team.md").includes(`${resolve(paths.out)}/skills/discuss/SKILL.md`));
+  assert.match(body(result, "MAPPING.md"), /\| `discuss` \| `\$pstack-discuss` \| none \| Added by pstack-t3/);
+
+  put(upstream, "pstack/skills/discuss/SKILL.md", "---\nname: discuss\ndescription: Theirs.\n---\n\n# Discuss\n");
+  assert.deepEqual(build({ upstream, ...paths }).problems, ["upstream now ships skills/discuss, which pstack-t3 adds"]);
 });

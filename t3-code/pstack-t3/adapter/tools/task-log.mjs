@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Private record of delegated tasks: one JSON line per task, on this computer only.
+// Private record of delegated tasks, on this computer only. A retry adds a line; the summary counts each part once per model.
 
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -8,8 +8,10 @@ import { dirname, join } from "node:path";
 const LOG = process.env.PSTACK_TASK_LOG || join(homedir(), ".agents", "pstack-task-log.jsonl");
 const count = (value) => Number.isInteger(value) && value >= 0;
 const name = (value) => typeof value === "string" && /^[\p{L}\p{N}_./@ -]{1,80}$/u.test(value);
+const uuid = (value) => typeof value === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
 const oneOf = (...values) => Object.assign((value) => values.includes(value), { values });
 const FIELDS = {
+  partId: uuid,
   project: name,
   provider: name,
   model: name,
@@ -32,6 +34,9 @@ task-log.mjs summary         accepted, first-try, takeover and limit counts per 
 Fields, all required:
 ${Object.entries(FIELDS).map(([key, rule]) => `  ${key}${rule.values ? `: ${rule.values.join(" | ")}` : ""}`).join("\n")}
   reason: optional, one line up to ${REASON_LIMIT} characters; required when outside edits were accepted
+partId: one UUID per part, made before its first dispatch: node -p 'require("node:crypto").randomUUID()'
+  Retries and takeovers reuse it. A retry gives the totals so far for tries, reviewIssues and minutes.
+  The line with the most tries replaces the model's earlier lines for that part in the summary.
 firstTry: the first result passed every check. takeover: another model finished it.
 Log file: ${LOG}`;
 
@@ -53,7 +58,9 @@ function readLog() {
   return readFileSync(LOG, "utf8").split("\n").flatMap((line, i) => {
     if (!line.trim()) return [];
     try {
-      return [JSON.parse(line)];
+      const entry = JSON.parse(line);
+      if (entry === null || typeof entry !== "object") throw new Error("not a task");
+      return [entry];
     } catch {
       console.error(`skipped unreadable line ${i + 1}`);
       return [];
@@ -61,9 +68,26 @@ function readLog() {
   });
 }
 
+const tries = (entry) => (Number.isInteger(entry.tries) ? entry.tries : 0);
+const sameTask = (a, b) => {
+  const text = ({ at, ...entry }) => JSON.stringify(Object.entries(entry).sort(([x], [y]) => (x < y ? -1 : 1)));
+  return text(a) === text(b);
+};
+
+// The line that counts for each part and model. Lines from before partId existed count one each.
+function counted(entries) {
+  const best = new Map();
+  entries.forEach((entry, i) => {
+    const key = entry.partId === undefined ? i : `${entry.partId} ${entry.model}`;
+    const current = best.get(key);
+    if (!current || tries(entry) >= tries(current)) best.set(key, entry);
+  });
+  return [...best.values()];
+}
+
 function summary() {
   const groups = new Map();
-  for (const entry of readLog()) {
+  for (const entry of counted(readLog())) {
     const key = `${entry.model} ${entry.effort} | ${entry.type}`;
     groups.set(key, [...(groups.get(key) ?? []), entry]);
   }
@@ -83,10 +107,16 @@ try {
   if (command === "add" && json) {
     const entry = JSON.parse(json);
     validate(entry);
-    mkdirSync(dirname(LOG), { recursive: true });
-    appendFileSync(LOG, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`, { mode: 0o600 });
-    chmodSync(LOG, 0o600);
-    console.log(`recorded in ${LOG}`);
+    const [current] = counted(readLog().filter((line) => line.partId === entry.partId && line.model === entry.model));
+    if (current && entry.tries < tries(current)) throw new Error(`fewer tries than the ${current.tries} already recorded for this part and model`);
+    if (current && entry.tries === tries(current) && !sameTask(current, entry)) throw new Error(`a different result is already recorded for this part and model at ${entry.tries} tries`);
+    if (current && entry.tries === tries(current)) console.log(`already recorded in ${LOG}`);
+    else {
+      mkdirSync(dirname(LOG), { recursive: true });
+      appendFileSync(LOG, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`, { mode: 0o600 });
+      chmodSync(LOG, 0o600);
+      console.log(`recorded in ${LOG}`);
+    }
   } else if (command === "summary") summary();
   else {
     console.log(HELP);

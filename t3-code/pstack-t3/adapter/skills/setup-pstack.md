@@ -33,6 +33,7 @@ Read [the T3 adapter]({{PSTACK}}/docs/harness/t3-code.md), then the current mode
    - `arena cross-judge pool`
    - `swarm workers`
    - `architect runners`
+   - `discuss seats`
    - `interrogate reviewers`
    - `review of GPT work`
    - `review of Claude work`
