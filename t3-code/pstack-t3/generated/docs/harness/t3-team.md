@@ -34,6 +34,8 @@ Tasks never carry patient records, passwords, keys, or tokens. Point at syntheti
 
 ## 3. Brief
 
+Before the first brief that may write, check that your project's root folder is itself a Git repository. Anywhere else, such as a home folder holding several repositories, `isolation: "worktree"` can give the worker links to the real files instead of its own copy. Then stop and ask the user to start the thread in the repository's own project, or do the work yourself.
+
 Every worker is `delegate_task` with `isolation: "worktree"`, `target` from the role, and its effort under the option ID the model lists (`thinking` for Mistral Vibe). Leave `runtimeMode` unset. Run `git rev-parse HEAD` for every brief and use that SHA as the base: taking a finished commit moves where the next worker starts.
 
 A `reader` brief is report-only. It says how many items the answer must cover, or how to list them all, and defines every grouping word it uses, such as "certain".
