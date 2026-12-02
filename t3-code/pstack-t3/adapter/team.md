@@ -35,12 +35,12 @@ Every worker is `delegate_task` with `isolation: "worktree"`, `target` from the 
 
 A reading brief says how many items the answer must cover, or how to list them all, and defines every grouping word it uses, such as "certain".
 
-A `minor worker` gets this brief in place of the adapter's delegate header:
+A `minor worker` gets this brief in place of the adapter's delegate header. Every other worker, including a takeover, gets the adapter's header:
 
 ```
 You are a worker for one task. Do it yourself and start no subagents.
 Goal: <one or two sentences>.
-Base commit: <full SHA>. Run `git rev-parse HEAD` first and stop if it differs.
+Base commit: <full SHA>. Run `git rev-parse HEAD` first and stop if it differs. <Backup only: run `git checkout --detach <base SHA>` before that.>
 Read first: <paths>.
 You may write only: <paths or globs, or "nothing: report only">.
 Check: <command> must give <expected result>.
@@ -53,10 +53,10 @@ End with: PASS, ISSUES, or BLOCKED. Then your last commit SHA or "none", each co
 
 For each result, in this order:
 
-1. Run `node {{PSTACK}}/tools/scope-check.mjs --base <sha> --head <sha> --worktree <worker checkout> --allow <glob> ...`, or `--read-only` for a report-only task. `git worktree list` shows the checkout; `--worktree` also checks files the worker left uncommitted. Exit 1 blocks the merge. Either send the work back or accept the extra files with a written reason.
-2. Read the whole diff, and run the check command yourself. For a report, count the items against your own list.
+1. Run `node {{PSTACK}}/tools/scope-check.mjs --base <sha> --head <sha> --worktree <worker checkout> --allow <glob> ...`, or `--read-only` for a report-only task, with the checkout's HEAD as `--head` when the worker made no commit. `git worktree list` shows the checkout; `--worktree` also checks files the worker left uncommitted. Exit 1 blocks the merge. Either send the work back or accept the extra files with a written reason.
+2. Read the whole diff, and run the check command yourself so that it really runs again: skip the build tool's saved results (Gradle: `--rerun --no-build-cache`). For a report, count the items against your own list.
 3. If the diff touches anything risky, get one independent review under `review of Mistral work`.
-4. Take the commit per Moving commits, then run the project's checks on the combined result.
+4. Take the commit per Moving commits, then run the project's checks on the combined result. A test that fails once and then passes is reported, with whether it also fails on the base.
 
 A wrong result gets one more try: a new `delegate_task` with your findings. If that is wrong too, give the part to `worker default`.
 
@@ -82,7 +82,9 @@ Start a backup only after a real usage-limit error. Tell the user each time in o
 | A reviewer | Wait or ask; every required review still happens |
 | You, the lead | Stop. The user continues on the other provider |
 
-Check the stopped worker's last commit first, then start the backup from it by naming that SHA as the base and telling the worker to run `git checkout --detach <sha>`. Log the stopped task with `"result":"limit"`.
+A hard part is one whose role is `bug-fix`, `perf-issue`, `hillclimb`, or `hardest tasks`; every other non-minor, non-risky part is medium. "Then stop and ask" means when the backup hits a limit too.
+
+Check the stopped worker's last commit first, then start the backup from it: name that SHA as the base and add the backup line to the brief. When two families wrote the result, ask the user who reviews it. Log the stopped task with `"result":"limit"`.
 
 These backups are the only switches the user approved, and they cover subscriptions only. Any other unavailable provider, or anything that would spend paid credits, stops and asks.
 
