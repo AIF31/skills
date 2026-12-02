@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>%%TITLE%%</title>
+%%HEAD%%
+<style>
+/* study-guide page. Two themes; the dark ground is the figures' own black plate, so dark figures
+   sit on the page with no frame. Every dark token is a figure token. One text family. */
+:root {
+  --plate: #FFFFFF; --chalk: #1A1A1A; --graphite: #6B6B6B; --rule: #C8C8C8;
+  --blue: #1C7EA6; --red: #D9462E; --panel: #F4F4F4;
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --plate: #000000; --chalk: #ECECEC; --graphite: #9A9A9A; --rule: #3A3A3A;
+    --blue: #58C4DD; --red: #FC6255; --panel: #0E0E0E; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --plate: #000000; --chalk: #ECECEC; --graphite: #9A9A9A; --rule: #3A3A3A;
+  --blue: #58C4DD; --red: #FC6255; --panel: #0E0E0E; color-scheme: dark;
+}
+/* Figure variants follow the same selectors as the tokens. */
+.fig-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .fig-dark { display: block; }
+  :root:not([data-theme="light"]) .fig-light { display: none; }
+}
+:root[data-theme="dark"] .fig-dark { display: block; }
+:root[data-theme="dark"] .fig-light { display: none; }
+[hidden] { display: none !important; }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--plate); color: var(--chalk); font: 17px/1.6 var(--serif);
+  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+a { color: var(--blue); text-underline-offset: 0.15em; }
+code { font-family: var(--mono); font-size: 0.84em; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+
+header.top { padding-top: calc(env(safe-area-inset-top, 0px) + 18px); padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+header.top h1 { font-size: 1.55rem; line-height: 1.15; font-weight: 600; margin: 0; }
+header.top p { margin: 2px 0 0; color: var(--graphite); font-size: 0.95rem; }
+
+nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(3, 1fr);
+  background: var(--plate); border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom, 0px); }
+nav.tabs a { text-align: center; padding: 15px 4px 14px; text-decoration: none; color: var(--graphite); font-size: 1rem; }
+nav.tabs a[aria-current="page"] { color: var(--chalk); font-weight: 600; box-shadow: inset 0 2px 0 var(--blue); }
+
+main { padding-top: 14px; }
+.view { min-height: 60vh; }
+
+/* Guide */
+.guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.toc { display: none; }
+.jump { position: sticky; top: 0; z-index: 5; background: var(--plate); padding: 8px 0; }
+.jump select { width: 100%; font: inherit; font-size: 0.95rem; color: var(--chalk); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 9px 10px; }
+.content { min-width: 0; max-width: 68ch; }
+.sec { padding: 6px 0 26px; border-bottom: 1px solid var(--rule); }
+.sec:last-child { border-bottom: 0; }
+.sec h2 { font-size: 1.45rem; line-height: 1.2; font-weight: 600; margin: 22px 0 10px; display: flex; gap: 0.6em; align-items: baseline; text-wrap: balance; }
+.sec h2 .num { color: var(--blue); }
+.sec h3 { font-size: 1.12rem; font-weight: 600; margin: 20px 0 6px; }
+.sec p { margin: 0 0 12px; }
+.sec ul, .sec ol { padding-left: 1.2em; }
+.tablewrap, .sec table { display: block; overflow-x: auto; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+table { border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; margin: 10px 0 16px; }
+th { text-align: left; font-weight: 600; border-bottom: 1px solid var(--chalk); padding: 5px 10px 5px 0; }
+td { border-bottom: 1px solid var(--rule); padding: 6px 10px 6px 0; vertical-align: top; }
+figure { margin: 14px 0 18px; }
+figure img, figure video, video { display: block; width: 100%; height: auto; }
+figure.zoomable { cursor: zoom-in; }
+.callout { background: var(--panel); border-radius: 6px; padding: 10px 14px; margin: 12px 0 16px; }
+.callout summary { cursor: pointer; font-weight: 600; }
+.callout-title { font-weight: 600; margin-bottom: 4px; }
+
+/* Likely questions with the marking margin */
+p.lq { margin: 18px 0 6px; color: var(--graphite); font-size: 0.95rem; }
+ul:has(> .lq-item) { list-style: none; padding-left: 0; margin: 0 0 8px; }
+.lq-item { position: relative; padding: 10px 0 12px 2.6rem; border-top: 1px solid var(--rule); }
+.lq-q { display: block; font-weight: 600; line-height: 1.4; }
+.lq-a { display: block; color: var(--graphite); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.reveal, .markbtn, .linkbtn { background: none; border: 0; padding: 6px 0; color: var(--blue); cursor: pointer; text-decoration: underline; text-underline-offset: 0.15em; font-size: 0.95rem; }
+.marks { display: flex; gap: 18px; margin-top: 6px; }
+.markbtn.cross { color: var(--red); }
+.mark { position: absolute; left: 0.3rem; top: 10px; width: 1.6rem; height: 1.6rem; }
+.mark svg { width: 100%; height: 100%; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.mark svg path { stroke-dasharray: 40; stroke-dashoffset: 0; }
+.mark.fresh svg path { animation: draw 0.35s ease-out both; }
+@keyframes draw { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+.mark.tick svg { stroke: var(--blue); }
+.mark.cross svg { stroke: var(--red); }
+
+/* Practice */
+.practice { max-width: 68ch; margin: 0 auto; }
+.modes { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 18px; }
+.modes button { background: none; border: 0; padding: 6px 0; cursor: pointer; color: var(--graphite); }
+.modes button[aria-pressed="true"] { color: var(--chalk); font-weight: 600; box-shadow: inset 0 -2px 0 var(--blue); }
+.progress { color: var(--graphite); font-size: 0.92rem; font-variant-numeric: tabular-nums; margin-bottom: 10px; }
+.card { position: relative; padding: 4px 0 18px 2.6rem; }
+.card .group { color: var(--graphite); font-size: 0.95rem; }
+.card .q { font-size: 1.5rem; line-height: 1.3; font-weight: 600; margin: 4px 0 10px; text-wrap: balance; }
+.card .prompt { color: var(--graphite); font-style: italic; margin: 0 0 6px; }
+.card .a { border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 6px; }
+.card .a p:last-child { margin-bottom: 0; }
+.nav { display: flex; justify-content: space-between; margin-top: 14px; }
+.done { color: var(--graphite); padding: 28px 0; }
+.done strong { display: block; color: var(--chalk); font-size: 1.3rem; margin-bottom: 4px; }
+
+/* Rehearsal timeline */
+.timeline { margin: 6px 0 20px; }
+.track { position: relative; height: 54px; margin: 0 14px; }
+.track::before { content: ""; position: absolute; left: 0; right: 0; top: 16px; border-top: 2px solid var(--rule); }
+.stop { position: absolute; top: 6px; transform: translateX(-50%); background: none; border: 0; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--graphite); font-size: 0.85rem; }
+.stop i { display: block; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--graphite); background: var(--plate); }
+.stop[aria-current="step"] { color: var(--chalk); font-weight: 600; }
+.stop[aria-current="step"] i { border-color: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 30%, transparent); }
+.ends { display: flex; justify-content: space-between; color: var(--graphite); font-size: 0.85rem; margin: -10px 0 0; }
+.stoppanel h3 { font-size: 1.35rem; margin: 8px 0 8px; font-weight: 600; }
+.stoppanel .time { color: var(--blue); font-variant-numeric: tabular-nums; margin-right: 0.4em; }
+.stoppanel dl { margin: 0; }
+.stoppanel dt { color: var(--graphite); font-size: 0.95rem; margin-top: 8px; }
+.stoppanel dd { margin: 0; }
+
+/* Sheet */
+.sheetview { overflow-x: auto; padding-bottom: 8px; }
+.paper { background: #fff; color: #111; border-radius: 4px; padding: 14px; min-width: 900px; }
+.sheet-pdf { margin: 12px 0; }
+@media (max-width: 899px) {
+  .paper { min-width: 0; padding: 10px; }
+  .paper.sheet { font-size: 10.5pt; }
+  .paper.sheet .cols { grid-template-columns: minmax(0, 1fr); }
+  .paper.sheet .sheet-title { flex-wrap: wrap; }
+  .paper.sheet .rows { grid-template-columns: 6.5em minmax(0, 1fr); }
+  .paper.sheet .rows .l, .paper.sheet table.t th, .paper.sheet .note, .paper.sheet .sheet-fig figcaption { font-size: 8pt; }
+  .paper.sheet .box > .tab { font-size: 8.5pt; }
+  .paper.sheet table.t { display: block; overflow-x: auto; }
+}
+.empty { color: var(--graphite); }
+%%SHEETCSS%%
+
+/* Zoom */
+dialog.zoom { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--plate); color: var(--chalk); }
+dialog.zoom .bar { position: sticky; top: 0; display: flex; justify-content: space-between; padding: 10px 16px; background: var(--plate); border-bottom: 1px solid var(--rule); }
+dialog.zoom .stage { overflow: auto; height: calc(100dvh - 52px); touch-action: pan-x pan-y pinch-zoom; }
+dialog.zoom img { display: block; width: 100%; height: auto; }
+dialog.zoom.actual img { width: auto; max-width: none; }
+
+@media (min-width: 900px) {
+  body { padding-bottom: 0; }
+  header.top .wrap { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+  nav.tabs { position: static; display: flex; gap: 22px; border: 0; padding: 0; background: none; }
+  nav.tabs a { padding: 4px 0; }
+  nav.tabs a[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--blue); }
+  .guide { grid-template-columns: 230px minmax(0, 1fr); gap: 44px; }
+  .toc { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 24px); overflow: auto; padding-top: 14px; }
+  .toc a { display: flex; gap: 0.6em; text-decoration: none; color: var(--graphite); font-size: 0.92rem; line-height: 1.35; padding: 4px 0; }
+  .toc a .n { color: var(--rule); min-width: 1.4em; text-align: right; }
+  .toc a.on { color: var(--chalk); }
+  .toc a.on .n { color: var(--blue); }
+  .jump { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .mark.fresh svg path { animation: none; } html { scroll-behavior: auto; } }
+@media print { nav.tabs, .jump, .reveal, .marks { display: none !important; } .lq-a { display: block !important; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div><h1>%%TITLE%%</h1><p>%%SUBTITLE%%</p></div>
+  <nav class="tabs" aria-label="Views">
+    <a href="#guide" data-view="guide">Guide</a>
+    <a href="#practice" data-view="practice">Practice</a>
+    <a href="#sheet" data-view="sheet">Sheet</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <div id="view-guide" class="view guide">
+    <aside class="toc" aria-label="Sections">%%TOC%%</aside>
+    <div class="content">
+      <div class="jump"><select aria-label="Go to section">%%OPTIONS%%</select></div>
+      %%GUIDE%%
+    </div>
+  </div>
+  <div id="view-practice" class="view practice" hidden>
+    <div class="modes" role="group" aria-label="Practice mode"></div>
+    <div id="practice-body"></div>
+  </div>
+  <div id="view-sheet" class="view sheetview" hidden>%%SHEET%%</div>
+</main>
+
+<dialog class="zoom" aria-label="Figure">
+  <div class="bar"><button type="button" class="linkbtn" data-z="size">Actual size</button><button type="button" class="linkbtn" data-z="close">Close</button></div>
+  <div class="stage"><img alt=""></div>
+</dialog>
+
+<script>window.STUDY_MACROS = %%MACROS%%;</script>
+<script>
+const DATA = %%DATA%%;
+const KEY = "study-guide:" + DATA.pack.id + ":v1";
+const DEFENSE = DATA.pack.use_case === "project" && DATA.stops.length > 0;
+const MODES = (DEFENSE ? [["rehearse", "Rehearse"]] : []).concat([["must", "Must first"], ["mixed", "Mixed"], ["missed", "Missed again"]]);
+const PROMPT = {compute: "Work it out, then reveal.", predict: "Predict the outcome, then reveal.",
+  "explain-aloud": "Explain it out loud, then reveal.", draw: "Sketch it, then reveal.", why: "Say why, then reveal.",
+  compare: "Compare them, then reveal.", recall: "Answer it, then reveal."};
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+/* ---------- progress: browser storage, plus the artifact's db when hosted ---------- */
+let state = {v: 1, cards: {}};
+try { state = JSON.parse(localStorage.getItem(KEY)) || state; } catch (e) {}
+let remote = null, saving = false, pending = false, timer = 0;
+function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+function scheduleRemote() {
+  if (!remote) return;
+  clearTimeout(timer);
+  timer = setTimeout(async function push() {
+    if (saving) { pending = true; return; }
+    saving = true;
+    try { await remote.set(JSON.parse(JSON.stringify(state))); } catch (e) {}
+    saving = false;
+    if (pending) { pending = false; push(); }
+  }, 1500);
+}
+async function connect() {
+  const c = window.claude;
+  if (!c || typeof c.use !== "function") return;
+  try {
+    const [db, user] = await Promise.all([c.use("db"), c.use("user")]);
+    if (!db || !user) return;
+    const id = await user.id();
+    if (!id) return;
+    const doc = db.collection("data/users/" + id).doc(DATA.pack.id);
+    const snap = await doc.get();
+    const theirs = snap.exists ? (snap.data() || {}).cards || {} : {};
+    for (const [k, v] of Object.entries(theirs)) {
+      const mine = state.cards[k];
+      if (!mine || (v && v.seen > mine.seen)) state.cards[k] = v;
+    }
+    remote = doc;
+    saveLocal(); paintMarks(); if (current === "practice") renderPractice();
+  } catch (e) { remote = null; }
+}
+function mark(id, how) {
+  const s = state.cards[id] || {box: 1, seen: 0};
+  s.box = how === "tick" ? Math.min(3, (s.box || 1) + 1) : 1;
+  s.mark = how; s.seen = Date.now();
+  state.cards[id] = s;
+  saveLocal(); scheduleRemote(); paintMarks(id);
+}
+
+/* ---------- marking margin ---------- */
+const SVG = {tick: '<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6"/></svg>',
+             cross: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+function paintMarks(fresh) {
+  $$(".lq-item, .card[data-card]").forEach(el => {
+    const s = state.cards[el.dataset.card];
+    const m = $(".mark", el);
+    if (!m) return;
+    m.className = "mark" + (s && s.mark ? " " + s.mark : "") + (fresh === el.dataset.card ? " fresh" : "");
+    m.innerHTML = s && s.mark ? SVG[s.mark] : "";
+  });
+}
+
+/* ---------- views and hash navigation ---------- */
+let current = "guide";
+function show(view) {
+  current = view;
+  ["guide", "practice", "sheet"].forEach(v => { $("#view-" + v).hidden = v !== view; });
+  $$("nav.tabs a").forEach(a => { if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (view === "practice") renderPractice();
+}
+function route() {
+  const h = location.hash.slice(1);
+  if (h === "practice" || h === "sheet" || h === "guide") { show(h); if (h === "guide") window.scrollTo(0, 0); return; }
+  if (/^s\d+$/.test(h) && $("#" + h)) { show("guide"); $("#" + h).scrollIntoView(); return; }
+  show("guide");
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- guide: reveal and mark likely questions ---------- */
+document.addEventListener("click", e => {
+  const r = e.target.closest(".lq-item .reveal");
+  if (r) {
+    const item = r.closest(".lq-item");
+    $(".lq-a", item).hidden = false; r.hidden = true;
+    if (!$(".marks", item)) item.insertAdjacentHTML("beforeend", marksHTML());
+    return;
+  }
+  const b = e.target.closest(".markbtn");
+  if (b) {
+    const host = b.closest("[data-card]");
+    mark(host.dataset.card, b.dataset.how);
+    if (host.classList.contains("card")) { idx++; renderPractice(); }
+    return;
+  }
+  const f = e.target.closest("figure.zoomable");
+  if (f) { zoom(f); }
+});
+function marksHTML() {
+  return '<div class="marks"><button type="button" class="markbtn tick" data-how="tick">I knew it</button>' +
+         '<button type="button" class="markbtn cross" data-how="cross">I missed it</button></div>';
+}
+$(".jump select").addEventListener("change", e => { location.hash = e.target.value; });
+
+/* ---------- practice ---------- */
+let mode = DEFENSE ? "rehearse" : (DATA.pack.use_case === "exam" ? "mixed" : "must");
+let queue = [], idx = 0, stopIdx = 0;
+const PRI = {must: 0, likely: 1, "if-asked": 2};
+function buildQueue() {
+  const cs = DATA.cards.slice();
+  const st = id => state.cards[id] || {box: 1, seen: 0};
+  if (mode === "missed") return cs.filter(c => (state.cards[c.id] || {}).mark === "cross").sort((a, b) => st(a.id).seen - st(b.id).seen);
+  if (mode === "must") return cs.sort((a, b) => PRI[a.priority] - PRI[b.priority] || st(a.id).box - st(b.id).box || st(a.id).seen - st(b.id).seen);
+  cs.sort((a, b) => st(a.id).box - st(b.id).box || st(a.id).seen - st(b.id).seen);
+  const groups = new Map();
+  cs.forEach(c => { if (!groups.has(c.group)) groups.set(c.group, []); groups.get(c.group).push(c); });
+  const out = []; let left = true;
+  while (left) { left = false; for (const g of groups.values()) if (g.length) { out.push(g.shift()); left = true; } }
+  return out;
+}
+function renderModes() {
+  $(".modes").innerHTML = MODES.map(([k, label]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}">${label}</button>`).join("");
+}
+$(".modes").addEventListener("click", e => {
+  const b = e.target.closest("button[data-mode]");
+  if (!b) return;
+  mode = b.dataset.mode; idx = 0; queue = []; renderPractice();
+});
+function renderPractice() {
+  renderModes();
+  const body = $("#practice-body");
+  if (mode === "rehearse") { renderRehearse(body); return; }
+  if (!queue.length || idx === 0) queue = buildQueue();
+  if (!queue.length) {
+    body.innerHTML = '<div class="done"><strong>Nothing to review here.</strong>' +
+      (mode === "missed" ? "Cards you mark as missed come back in this mode." : "This pack has no cards.") + "</div>";
+    return;
+  }
+  if (idx >= queue.length) {
+    const missed = queue.filter(c => (state.cards[c.id] || {}).mark === "cross").length;
+    body.innerHTML = `<div class="done"><strong>Round done.</strong>${missed} missed. ` +
+      '<button type="button" class="linkbtn" id="again">Start another round</button></div>';
+    $("#again").onclick = () => { idx = 0; queue = []; renderPractice(); };
+    return;
+  }
+  const c = queue[idx];
+  body.innerHTML = `<p class="progress">${idx + 1} of ${queue.length}</p>
+    <article class="card" data-card="${c.id}"><span class="mark" aria-hidden="true"></span>
+      <div class="group"></div><h2 class="q">${c.q}</h2>
+      <p class="prompt">${PROMPT[c.kind] || PROMPT.recall}</p>
+      <button type="button" class="reveal" id="rev">Reveal the answer</button>
+      <div class="a" hidden>${c.a}</div>
+    </article>
+    <div class="nav"><button type="button" class="linkbtn" id="prev">Previous</button><button type="button" class="linkbtn" id="skip">Skip</button></div>`;
+  $(".group", body).textContent = c.group;
+  $("#rev").onclick = () => { $(".a", body).hidden = false; $("#rev").remove(); $(".card", body).insertAdjacentHTML("beforeend", marksHTML()); math(body); };
+  $("#prev").disabled = idx === 0;
+  $("#prev").onclick = () => { if (idx > 0) { idx--; renderPractice(); } };
+  $("#skip").onclick = () => { idx++; renderPractice(); };
+  paintMarks(); math(body);
+}
+function fmt(t) { const m = Math.floor(t / 60), s = t % 60; return m + ":" + String(s).padStart(2, "0"); }
+function renderRehearse(body) {
+  const total = Math.max((DATA.pack.minutes || 10) * 60, ...DATA.stops.map(s => s.at + 30));
+  const s = DATA.stops[stopIdx];
+  const fig = s.figure ? `<figure class="zoomable">${s.figure_light ? `<img class="fig-dark" alt="" src="${encodeURI(s.figure)}"><img class="fig-light" alt="" src="${encodeURI(s.figure_light)}">` : `<img alt="" src="${encodeURI(s.figure)}">`}</figure>` : "";
+  const sec = s.section ? `<p><a href="#${s.section}">Open section ${s.section.slice(1)} of the guide</a></p>` : "";
+  body.innerHTML = `<div class="timeline"><div class="track">${DATA.stops.map((x, i) =>
+      `<button type="button" class="stop" data-i="${i}" style="left:${(x.at / total * 100).toFixed(2)}%" ${i === stopIdx ? 'aria-current="step"' : ""} aria-label="Stop ${i + 1} at ${x.time}"><i></i>${i + 1}</button>`).join("")}</div>
+      <div class="ends"><span>0:00</span><span>${fmt(total)}</span></div></div>
+    <section class="stoppanel"><h3><span class="time">${s.time}</span>${s.stop}</h3>
+      <dl><dt>Do</dt><dd>${s.do || ""}</dd><dt>Predict</dt><dd>${s.predict || ""}</dd></dl>
+      <button type="button" class="reveal" id="rev">Say it out loud, then reveal what to explain</button>
+      <div class="a" hidden><dl><dt>Explain</dt><dd>${s.explain || ""}</dd></dl>${fig}${sec}</div>
+    </section>
+    <div class="nav"><button type="button" class="linkbtn" id="prev">Previous stop</button><button type="button" class="linkbtn" id="next">Next stop</button></div>`;
+  $$(".stop", body).forEach(b => b.onclick = () => { stopIdx = +b.dataset.i; renderRehearse(body); });
+  $("#rev").onclick = () => { $(".a", body).hidden = false; $("#rev").remove(); math(body); };
+  $("#prev").disabled = stopIdx === 0; $("#next").disabled = stopIdx === DATA.stops.length - 1;
+  $("#prev").onclick = () => { stopIdx--; renderRehearse(body); };
+  $("#next").onclick = () => { stopIdx++; renderRehearse(body); };
+  math(body);
+}
+
+/* ---------- zoom ---------- */
+const dlg = $("dialog.zoom");
+function zoom(fig) {
+  const img = $$("img", fig).find(i => getComputedStyle(i).display !== "none");
+  if (!img) return;
+  $("img", dlg).src = img.currentSrc || img.src; $("img", dlg).alt = img.alt;
+  dlg.classList.remove("actual"); dlg.showModal();
+}
+dlg.addEventListener("click", e => {
+  const b = e.target.closest("[data-z]");
+  if (!b) return;
+  if (b.dataset.z === "close") dlg.close();
+  else { dlg.classList.toggle("actual"); b.textContent = dlg.classList.contains("actual") ? "Fit to screen" : "Actual size"; }
+});
+
+/* ---------- table of contents highlight ---------- */
+const tocLinks = $$(".toc a");
+if ("IntersectionObserver" in window && tocLinks.length) {
+  const io = new IntersectionObserver(es => es.forEach(en => {
+    if (en.isIntersecting) tocLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id));
+  }), {rootMargin: "0px 0px -70% 0px"});
+  $$(".sec").forEach(s => io.observe(s));
+}
+
+function math(el) {
+  if (window.renderMathInElement) renderMathInElement(el, {delimiters: [{left: "$$", right: "$$", display: true},
+    {left: "$", right: "$", display: false}], throwOnError: false, macros: window.STUDY_MACROS || {}});
+}
+document.addEventListener("DOMContentLoaded", () => { math(document.body); });
+route(); paintMarks(); connect();
+</script>
+</body>
+</html>

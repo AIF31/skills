@@ -8,6 +8,7 @@ Created in [T3 Code](https://t3.codes).
 - [Git skills](git/README.md): `git-clean`, which prunes spent branches and worktrees, for Codex and Claude Code.
 - [mineru](mineru/README.md): MinerU's document-reading skill (PDF, OCR, Office), vendored with its license so Codex and Claude Code share one copy.
 - [manim-animations](manim-animations/SKILL.md) covers authoring, rendering, and checking Manim Community scenes. Install for Codex and Claude Code by linking `~/.agents/skills/manim-animations` to this folder and `~/.claude/skills/manim-animations` to that link.
+- [study-guide](study-guide/README.md) builds a checked study pack (Guide, Quick Q&A, Cheat Sheet, Manim figures, phone study page) for a project defense or demo, a lecture or topic, or exam prep, and publishes it to a repository or the Maestría vault. Install it the same way as manim-animations; `scripts/smoke_test.sh` checks it.
 
 ## Maestría skills
 

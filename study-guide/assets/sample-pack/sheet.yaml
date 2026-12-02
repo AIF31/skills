@@ -1,0 +1,176 @@
+# Synthetic dense two-sided Cheat Sheet: tests fill, units, math, tables and a figure box in both engines.
+title: "Traffic light demo: cheat sheet"
+paper: a4-landscape
+kind: exam            # exam (exam-eligible) | study (study-only, labelled on every page)
+pages: 2
+sparse: false
+macros:
+  '\fclk': 'f_{\mathrm{clk}}'
+sides:
+  - subtitle: "side 1: the design in numbers (say these first)"
+    banner: 'One clock: $T = 1/\fclk = $ {{clk_period}}; the FSM moves only on the {{tick_freq}} enable; a full cycle is {{cycle_time}}.'
+    columns:
+      - - box: "Board and clock"
+          tag: "stop 1"
+          rows:
+            - ["Clock", "{{clk_freq}} oscillator; one period is {{clk_period}}"]
+            - ["Tick", "a counter pulses once every {{tick_cycles}} cycles: {{tick_freq}}, {{tick_bits}} wide"]
+            - ["Reset", "synchronous, active high; enters `NS_GREEN` with the counter at 0"]
+            - ["Outputs", "six lamp drivers (3 per road), two 7-segment digits, one LED for a waiting pedestrian"]
+            - ["Inputs", "one pedestrian button, one reset button, one switch to hold the lights (service mode)"]
+        - box: "Light phases"
+          tag: "stop 2"
+          table:
+            head: ["State", "NS", "EW", "Leaves after", "Next"]
+            align: "lcccl"
+            rows:
+              - ["`NS_GREEN`", "green", "red", "{{green_time}} (or {{ped_green}})", "`NS_YELLOW`"]
+              - ["`NS_YELLOW`", "yellow", "red", "{{yellow_time}}", "`ALL_RED_1`"]
+              - ["`ALL_RED_1`", "red", "red", "{{allred_time}}", "`EW_GREEN`"]
+              - ["`EW_GREEN`", "red", "green", "{{green_time}} (or {{ped_green}})", "`EW_YELLOW`"]
+              - ["`EW_YELLOW`", "red", "yellow", "{{yellow_time}}", "`ALL_RED_2`"]
+              - ["`ALL_RED_2`", "red", "red", "{{allred_time}}", "`NS_GREEN`"]
+          note: "Moore machine: lamps depend only on the state. Cycle: 2 × (8 + 3 + 1) s = {{cycle_time}}."
+        - box: "The state machine"
+          tag: "figure"
+          figure: {src: "figures/light fsm_light.png", width: 1.0, caption: "Six states in a fixed loop; a pedestrian request shortens the next green."}
+      - - box: "Pedestrian button"
+          tag: "stop 4"
+          rows:
+            - ["Synchronizer", "two flip-flops in series; the first may go metastable, the second samples it settled"]
+            - ["Debounce", "sample every {{debounce_sample}}; accept after 2 equal samples, so a press is stable for {{debounce_time}}"]
+            - ["Request", "latched until the next green; that green lasts {{ped_green}} instead of {{green_time}}"]
+            - ["During yellow", "the request waits; the next green (after yellow and all-red) is the short one"]
+        - box: "Countdown display"
+          tag: "stop 3"
+          rows:
+            - ["Digits", "two 7-segment digits show the seconds left in the phase"]
+            - ["Scan", "one digit lit for {{scan_period}}, then the other: each refreshes at {{digit_refresh}}"]
+            - ["Shared pins", "7 segment lines shared; one anode per digit, active low"]
+            - ["Decode", "4-bit value to segments: 0 to 9; blank when the phase has no count"]
+        - box: "Resources and timing"
+          tag: "stop 5"
+          rows:
+            - ["Used", "{{luts}}, {{ffs}}, no Block RAM, no DSP"]
+            - ["Timing", "worst path {{worst_path}} (tick compare), slack {{wns}} at {{clk_freq}}"]
+            - ["Why easy", "the widest logic is a 27-bit compare; nothing else is longer than a few gates"]
+          table:
+            head: ["Module", "LUTs", "FFs", "Clock"]
+            align: "lrrl"
+            rows:
+              - ["`tick_counter`", "41", "27", "board"]
+              - ["`light_fsm`", "63", "12", "board, 1 Hz enable"]
+              - ["`debounce`", "38", "24", "board"]
+              - ["`seg_scan`", "70", "35", "board"]
+        - box: "Demo checklist"
+          tag: "before the TA arrives"
+          rows:
+            - ["Board", "bitstream loaded from flash; lamps cycling from `NS_GREEN`"]
+            - ["Button", "press once during a green: the countdown drops to 3 and the pedestrian LED lights"]
+            - ["Reset", "press reset: back to `NS_GREEN` with the countdown at 8"]
+            - ["Fallback", "if the board fails, open the simulation waveform and walk the same stops"]
+            - ["Reports", "utilization and timing summaries open in a second window"]
+        - box: "Likely follow-ups"
+          tag: "must"
+          rows:
+            - ["Two all-reds?", "the crossing clears after each yellow; two states keep the next road unambiguous"]
+            - ["Why an enable?", "one clock domain, one timing analysis, no extra clock buffer"]
+            - ["Why 2FF?", "the button is asynchronous; one flip-flop alone can pass a metastable value on"]
+  - subtitle: "side 2: timing math (formulas with their conditions)"
+    banner: 'Period $T = 1/f$;  counter width $N_{\text{bits}} = \left\lceil \log_2 (\fclk / f_{\text{tick}}) \right\rceil$;  slack = required time − arrival time'
+    columns:
+      - - box: "Setup and hold"
+          tag: "one clock domain"
+          label_width: "2.6cm"
+          rows:
+            - {label: "setup slack", math: 't_{\text{slack,su}} = T + t_{\text{skew}} - (t_{cq} + t_{\text{logic}} + t_{\text{route}} + t_{su})'}
+            - {label: "hold slack", math: 't_{\text{slack,h}} = t_{cq,\min} + t_{\text{logic},\min} - t_{h} - t_{\text{skew}}'}
+            - {label: "skew sign", text: "$t_{\\text{skew}}$ = capture clock arrival minus launch clock arrival: positive skew helps setup, hurts hold"}
+            - {label: "max frequency", math: 'f_{\max} = \frac{1}{t_{cq} + t_{\text{logic}} + t_{su} - t_{\text{skew}}}'}
+            - {label: "example", text: "path 3.9 ns at 100 MHz: slack = 10 ns − 3.9 ns = 6.1 ns"}
+        - box: "Synchronizers"
+          tag: "async inputs"
+          label_width: "2.6cm"
+          rows:
+            - {label: "MTBF", math: '\text{MTBF} = \frac{e^{t_r/\tau}}{T_0 \, f_{\text{clk}} \, f_{\text{data}}}'}
+            - {label: "terms", text: "$t_r$ settling time allowed (about one period), $\\tau$ and $T_0$ flip-flop constants"}
+            - {label: "two flip-flops", text: "adding a stage adds a full period to $t_r$: MTBF grows by $e^{T/\\tau}$"}
+            - {label: "multi-bit", text: "never synchronize bits one by one: use a toggle plus a held bus, or a FIFO with Gray pointers"}
+        - box: "Counters and dividers"
+          tag: "enables"
+          label_width: "2.6cm"
+          rows:
+            - {label: "terminal count", math: 'N = \frac{f_{\text{clk}}}{f_{\text{tick}}} - 1 \quad (\text{count } 0 \ldots N)'}
+            - {label: "bits", math: 'b = \lceil \log_2 (N + 1) \rceil'}
+            - {label: "example", text: "100 MHz to 1 Hz: $N + 1 = 10^8$, $2^{26} < 10^8 \\le 2^{27}$, so 27 bits"}
+            - {label: "toggle divider", math: 'f_{\text{out}} = \frac{f_{\text{clk}}}{2(N+1)} \quad \text{(50 \% duty)}'}
+        - box: "Debounce and scan"
+          tag: "human timescales"
+          label_width: "2.6cm"
+          rows:
+            - {label: "stable time", math: 't_{\text{stable}} = k \cdot t_{\text{sample}} \quad (k \text{ equal samples})'}
+            - {label: "scan refresh", math: 'f_{\text{digit}} = \frac{1}{n_{\text{digits}} \cdot t_{\text{on}}}'}
+            - {label: "flicker", text: "keep each digit above about 60 Hz; 2 digits at 1 ms each give 500 Hz"}
+        - box: "Pipelining"
+          tag: "when a path is too long"
+          label_width: "2.6cm"
+          rows:
+            - {label: "throughput", text: 'one result per cycle once full; latency grows by one cycle per stage'}
+            - {label: "new period", math: 'T \ge \max_i \left(t_{cq} + t_{\text{stage},i} + t_{su}\right)'}
+        - box: "Clock domains"
+          tag: "one domain here"
+          label_width: "2.6cm"
+          rows:
+            - {label: "this design", text: "one clock, one domain: every register on the board clock; slow events are enables"}
+            - {label: "enable, not clock", text: "a divided clock needs its own buffer and analysis; an enable needs neither"}
+            - {label: "crossing rule", text: "one bit: 2 flip-flops; a bus: hold it, send a toggle through 2 flip-flops, copy on change"}
+      - - box: "VGA 640 × 480 at 60 Hz"
+          tag: "reference timing"
+          table:
+            head: ["", "Visible", "Front", "Sync", "Back", "Total"]
+            align: "lrrrrr"
+            rows:
+              - ["Horizontal (px)", "640", "16", "96", "48", "800"]
+              - ["Vertical (lines)", "480", "10", "2", "33", "525"]
+          note: "Pixel clock 25.175 MHz: $25.175 \\times 10^6 / (800 \\times 525) = 59.94$ Hz. Both sync pulses are active low in this mode."
+        - box: "Serial link (UART)"
+          tag: "8N1"
+          label_width: "2.6cm"
+          rows:
+            - {label: "bit time", math: 't_{\text{bit}} = \frac{1}{\text{baud}}'}
+            - {label: "115200 baud", text: "bit {{uart_bit}}; 10 bits per byte (start, 8 data, stop): {{uart_frame}}"}
+            - {label: "clocks per bit", text: "at 100 MHz: $10^8 / 115200 \\approx 868$; sample each bit in its middle"}
+        - box: "Number tricks"
+          tag: "small circuits"
+          label_width: "2.6cm"
+          rows:
+            - {label: "LFSR period", math: '2^n - 1 \quad \text{(maximal taps, never all zeros)}'}
+            - {label: "binary to BCD", text: "double dabble: $n$ shifts for an $n$-bit input; add 3 to any BCD digit $\\ge 5$ before each shift"}
+            - {label: "Gray code", math: 'g = b \oplus (b \gg 1), \qquad b_i = \textstyle\bigoplus_{j \ge i} g_j'}
+            - {label: "two's complement", math: '-x = \overline{x} + 1, \qquad \text{range } [-2^{n-1},\, 2^{n-1} - 1]'}
+        - box: "Memory"
+          tag: "FPGA blocks"
+          label_width: "2.6cm"
+          rows:
+            - {label: "Block RAM", text: "36 Kbit per block (or two 18 Kbit halves); read latency 1 or 2 cycles with the output register"}
+            - {label: "address bits", math: 'a = \lceil \log_2 (\text{depth}) \rceil'}
+            - {label: "ROM from file", text: "initialize from a `.mem` or `.coe` file at synthesis; no write port"}
+        - box: "Power"
+          tag: "estimates"
+          label_width: "2.6cm"
+          rows:
+            - {label: "dynamic", math: 'P_{\text{dyn}} = \alpha \, C \, V^2 f'}
+            - {label: "terms", text: '$\alpha$ activity factor (fraction of nodes switching per cycle), $C$ switched capacitance, $V$ supply, $f$ clock'}
+            - {label: "static", text: "leakage: present with no switching; grows with temperature"}
+        - box: "Testbenches"
+          tag: "how it was checked"
+          rows:
+            - ["Self-checking", "the testbench compares outputs with expected values and prints PASS or FAIL"]
+            - ["Corner cases", "button during yellow, during all-red, held for many seconds, pressed twice"]
+        - box: "Traps"
+          tag: "common mistakes"
+          rows:
+            - ["Off by one", "a counter to $N$ that compares with $N$ divides by $N + 1$"]
+            - ["Latches", "an `always_comb` that misses a branch infers a latch: assign defaults first"]
+            - ["Reset", "reset the FSM state, not every datapath register"]
+            - ["Units", "ns vs. µs vs. ms: write the unit with every number"]

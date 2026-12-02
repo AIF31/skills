@@ -1,0 +1,51 @@
+% study-guide Cheat Sheet preamble. build_sheet.py fills PAPER, SIZE and LABEL and appends the body.
+% Look: Palatino text and math, Helvetica labels, tab-titled boxes, blue titles.
+\documentclass[%%SIZE%%pt]{extarticle}
+\usepackage[%%PAPER%%,margin=0.65cm,top=0.5cm,bottom=0.45cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[sc]{mathpazo}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{textcomp}
+\usepackage{amsmath,amssymb}
+\usepackage{array,tabularx}
+\usepackage{graphicx}
+\usepackage[most]{tcolorbox}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\pagestyle{empty}
+\relpenalty=10000 \binoppenalty=10000
+\setlength{\parindent}{0pt}
+
+\definecolor{titleblue}{HTML}{1F3A5F}
+\definecolor{tabfill}{HTML}{E8EDF3}
+\definecolor{framegray}{HTML}{C9CFD6}
+\definecolor{labelgray}{HTML}{374151}
+\definecolor{subgray}{HTML}{6B7280}
+\definecolor{tagteal}{HTML}{0C6A70}
+\definecolor{codeblue}{HTML}{0B3B5C}
+
+\newcommand{\sheettitle}[2]{{\sffamily\bfseries\large\color{titleblue}#1}\hspace{0.8em}{\sffamily\footnotesize\color{subgray}#2}\par\vspace{1pt}}
+\newcommand{\studyonly}{{\sffamily\footnotesize\bfseries\color{red!60!black}Study only, not for use in the exam}\par\vspace{1pt}}
+
+\newtcolorbox{sheetbox}[3][]{enhanced, breakable=false,
+  colback=white, colframe=framegray, boxrule=0.5pt, arc=3pt,
+  left=4pt, right=4pt, top=2.5pt, bottom=0.5pt,
+  fonttitle=\sffamily\bfseries\footnotesize, coltitle=titleblue,
+  title={#2\ifx&#3&\else\hspace{0.9em}{\color{tagteal}#3}\fi},
+  attach boxed title to top left={xshift=7pt, yshift*=-\tcboxedtitleheight/2},
+  boxed title style={colback=tabfill, colframe=tabfill, boxrule=0pt, arc=2pt, left=4pt, right=4pt, top=0.5pt, bottom=0.5pt},
+  before skip=3pt, after skip=3.5pt, #1}
+\newtcolorbox{banner}{colback=tabfill, colframe=tabfill, arc=3pt, boxrule=0pt,
+  left=5pt, right=5pt, top=1.5pt, bottom=1.5pt, before skip=1pt, after skip=3pt}
+
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\newcommand{\labelstyle}{\sffamily\fontsize{%%LABEL%%}{%%LABELSKIP%%}\selectfont\color{labelgray}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash\labelstyle}m{#1}}
+\newenvironment{rows}[1][2.25cm]{\renewcommand{\arraystretch}{1.14}\tabularx{\linewidth}{@{}L{#1}@{\hspace{4pt}}>{\raggedright\arraybackslash}X@{}}}{\endtabularx}
+\newcommand{\code}[1]{{\sffamily\bfseries\color{codeblue}#1}}
+\newcommand{\sheetnote}[1]{\vspace{1pt}{\labelstyle #1\par}\vspace{1pt}}
+\newcommand{\hd}[1]{{\labelstyle #1}}
+
+\begin{document}

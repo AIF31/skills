@@ -1,0 +1,29 @@
+/* study-guide Cheat Sheet, HTML engine (fallback when TeX is missing) and the page's Sheet tab.
+   The same tokens as the LaTeX preamble. Fonts load from fonts.css, written by the builder. */
+@page { size: var(--paper, A4 landscape); margin: 0.5cm 0.65cm 0.45cm 0.65cm; }
+.sheet { --title: #1F3A5F; --tabfill: #E8EDF3; --frame: #C9CFD6; --label: #374151; --sub: #6B7280; --tag: #0C6A70;
+  font-family: "Source Serif 4", Georgia, serif; font-size: 9pt; line-height: 1.24; color: #111; background: #fff; }
+.sheet .katex { font-size: 1.02em; }
+.sheet .side { break-after: page; }
+.sheet .side:last-child { break-after: auto; }
+.sheet .sheet-title { display: flex; align-items: baseline; gap: 0.8em; margin: 0 0 2pt; }
+.sheet .sheet-title h1 { font-size: 11pt; font-weight: 600; color: var(--title); margin: 0; }
+.sheet .sheet-title .sub { font-size: 7pt; color: var(--sub); }
+.sheet .study-only { font-size: 7pt; font-weight: 600; color: #8a1c1c; margin: 0 0 2pt; }
+.sheet .banner { background: var(--tabfill); border-radius: 3pt; padding: 2pt 6pt; margin: 1pt 0 4pt; color: var(--title); text-align: center; }
+.sheet .cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 0.18cm; align-items: start; }
+.sheet .box { position: relative; border: 0.5pt solid var(--frame); border-radius: 3pt; padding: 7pt 4pt 2pt; margin: 6.5pt 0 3.5pt; break-inside: avoid; }
+.sheet .box > .tab { position: absolute; top: -5.5pt; left: 7pt; background: var(--tabfill); border-radius: 2pt; padding: 0.5pt 4pt; font-size: 7.4pt; font-weight: 600; color: var(--title); white-space: nowrap; }
+.sheet .box > .tab .tag { color: var(--tag); margin-left: 0.9em; }
+.sheet .rows { display: grid; grid-template-columns: var(--lw, 2.25cm) 1fr; column-gap: 4pt; row-gap: 1.6pt; align-items: center; }
+.sheet .rows .l { font-size: 6.7pt; line-height: 1.15; color: var(--label); }
+.sheet .rows .v { min-width: 0; }
+.sheet code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.88em; color: #0b3b5c; }
+.sheet table.t { border-collapse: collapse; width: 100%; margin: 1pt 0; }
+.sheet table.t th { font-size: 6.7pt; font-weight: 400; color: var(--label); text-align: center; padding: 1pt 3pt; border-bottom: 0.5pt solid #444; }
+.sheet table.t td { text-align: center; padding: 1.2pt 3pt; }
+.sheet table.t th:first-child, .sheet table.t td:first-child { text-align: left; }
+.sheet .note { font-size: 6.7pt; line-height: 1.2; color: var(--label); margin: 1pt 0; }
+.sheet .sheet-fig { margin: 2pt auto; text-align: center; }
+.sheet .sheet-fig img { width: 100%; height: auto; }
+.sheet .sheet-fig figcaption { font-size: 6.5pt; color: var(--label); }
