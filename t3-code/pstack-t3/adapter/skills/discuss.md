@@ -83,4 +83,4 @@ Change the plan as asked. A change to the approach or the parts goes through the
 
 ## 7. After the yes
 
-Add the approval date and the user's answers to `plan.md`. If HEAD moved since the brief, say what changed and ask whether the plan still holds. Then follow Team routing from Brief with the task list as the split. When the work shows an approved decision is wrong, stop and ask before departing from it.
+Add the approval date and the user's answers to `plan.md`. If HEAD moved since the brief, say what changed; when a file or rule the plan uses changed, ask whether the plan still holds. Then follow Team routing from Brief with the task list as the split. When the work shows an approved decision is wrong, stop and ask before departing from it.

@@ -34,6 +34,8 @@ Tasks never carry patient records, passwords, keys, or tokens. Point at syntheti
 
 ## 3. Brief
 
+Before the first brief that may write, check that your project's root folder is itself a Git repository. Anywhere else, such as a home folder holding several repositories, `isolation: "worktree"` can give the worker links to the real files instead of its own copy. Then stop and ask the user to start the thread in the repository's own project, or do the work yourself.
+
 Every worker is `delegate_task` with `isolation: "worktree"`, `target` from the role, and its effort under the option ID the model lists (`thinking` for Mistral Vibe). Leave `runtimeMode` unset. Run `git rev-parse HEAD` for every brief and use that SHA as the base: taking a finished commit moves where the next worker starts.
 
 A `reader` brief is report-only. It says how many items the answer must cover, or how to list them all, and defines every grouping word it uses, such as "certain".
@@ -65,10 +67,14 @@ A result is wrong when its check fails, it states something false, or it needs m
 
 ## 5. Record
 
-Log one line per part and model once its outcome is known, including failures. A retry by the same model raises `tries` on that line; a takeover gets its own line. When you fix something in a result yourself, count it in `reviewIssues` and set `firstTry` to false.
+Give each part an ID before its first dispatch with `node -p 'require("node:crypto").randomUUID()'`, and keep it beside the part in your work list. Retries and takeovers of that part reuse it.
+
+Log each model's outcome on a part once it is known, including failures. A retry adds a line with the same ID, one more in `tries`, and the totals so far for `reviewIssues` and `minutes`. The summary counts a part once per model, by the line with the most tries; a line with fewer tries is refused. When you fix something in a result yourself, count it in `reviewIssues` and set `firstTry` to false.
 
 ```
-node {{PSTACK}}/tools/task-log.mjs add '{"project":"<name>","provider":"mistral_vibe","model":"<exact ID>","effort":"high","lead":"claude","type":"test","result":"accepted","firstTry":true,"tries":1,"takeover":false,"reviewIssues":0,"outsideEdits":0,"minutes":4}'
+node {{PSTACK}}/tools/task-log.mjs add '{"partId":"<the part ID>","project":"<name>","provider":"mistral_vibe","model":"<exact ID>","effort":"high","lead":"claude","type":"test","result":"rejected","firstTry":false,"tries":1,"takeover":false,"reviewIssues":1,"outsideEdits":0,"minutes":4}'
+# its accepted retry
+node {{PSTACK}}/tools/task-log.mjs add '{"partId":"<the same part ID>","project":"<name>","provider":"mistral_vibe","model":"<exact ID>","effort":"high","lead":"claude","type":"test","result":"accepted","firstTry":false,"tries":2,"takeover":false,"reviewIssues":1,"outsideEdits":0,"minutes":7}'
 ```
 
 Add `"reason"` when you accept outside edits: one plain sentence with no code, prompts, or personal data. `task-log.mjs --help` lists the values. `task-log.mjs summary` answers how each model is doing.
