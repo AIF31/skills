@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -79,7 +79,9 @@ test("scope check never passes when it cannot run", () => {
   assert.match(reversed.stderr, /not an ancestor/);
 });
 
-const TASK = { project: "Maestría", provider: "mistral_vibe", model: "deepseek-v4-1-flash-1017", effort: "high", lead: "claude", type: "test", result: "accepted", firstTry: true, tries: 1, takeover: false, reviewIssues: 0, outsideEdits: 0, minutes: 2 };
+const PART = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
+const TASK = { partId: PART, project: "Maestría", provider: "mistral_vibe", model: "deepseek-v4-1-flash-1017", effort: "high", lead: "claude", type: "test", result: "accepted", firstTry: true, tries: 1, takeover: false, reviewIssues: 0, outsideEdits: 0, minutes: 2 };
 
 function log() {
   const env = { PSTACK_TASK_LOG: join(mkdtempSync(join(tmpdir(), "pstack-log-")), "log.jsonl") };
@@ -89,7 +91,7 @@ function log() {
 test("task log appends private lines and summarizes them per model", () => {
   const { env, add } = log();
   assert.equal(add().status, 0);
-  assert.equal(add({ result: "rejected", firstTry: false, tries: 2, takeover: true, reviewIssues: 3, minutes: 4 }).status, 0);
+  assert.equal(add({ partId: OTHER, result: "rejected", firstTry: false, tries: 2, takeover: true, reviewIssues: 3, minutes: 4 }).status, 0);
   const lines = readFileSync(env.PSTACK_TASK_LOG, "utf8").trim().split("\n").map((line) => JSON.parse(line));
   assert.equal(lines.length, 2);
   assert.ok(lines[0].at);
@@ -99,8 +101,65 @@ test("task log appends private lines and summarizes them per model", () => {
 
 test("task log refuses incomplete, contradictory, and unknown fields", () => {
   const { add } = log();
-  for (const bad of [{ model: undefined }, { tries: 0 }, { tries: 2 }, { result: "limit" }, { result: "fine" }, { prompt: "text" }, { outsideEdits: 1 }, { reason: "two\nlines" }, { reason: "x".repeat(161) }]) {
+  for (const bad of [{ partId: undefined }, { partId: "task-4" }, { model: undefined }, { tries: 0 }, { tries: 2 }, { result: "limit" }, { result: "fine" }, { prompt: "text" }, { outsideEdits: 1 }, { reason: "two\nlines" }, { reason: "x".repeat(161) }]) {
     assert.equal(add(bad).status, 2, JSON.stringify(bad));
   }
   assert.equal(add({ outsideEdits: 1, reason: "The test needed its fixture file." }).status, 0);
+});
+
+const cells = (env) =>
+  run("task-log.mjs", ["summary"], env).stdout.split("\n").filter((row) => row.startsWith("| ") && !/^\| (Model|---) /.test(row));
+const REJECTED = { type: "read", result: "rejected", firstTry: false, reviewIssues: 2, minutes: 4 };
+const RETRIED = { ...REJECTED, result: "accepted", tries: 2, reviewIssues: 3, minutes: 10 };
+
+test("task log counts a retried part once, by the line with the most tries", () => {
+  const { env, add } = log();
+  assert.equal(add({ ...REJECTED, effort: "medium" }).status, 0);
+  assert.equal(add(RETRIED).status, 0);
+  const after = ["| deepseek-v4-1-flash-1017 high | read | 1 | 1 | 0 | 0 | 0 | 3 | 0 | 10.0 |"];
+  assert.deepEqual(cells(env), after);
+
+  const late = add({ ...REJECTED, effort: "medium" });
+  assert.equal(late.status, 2);
+  assert.match(late.stderr, /fewer tries/);
+  assert.deepEqual(cells(env), after, "a late copy of the first result changes nothing");
+
+  assert.equal(add({ ...RETRIED, partId: OTHER }).status, 0);
+  assert.deepEqual(cells(env), ["| deepseek-v4-1-flash-1017 high | read | 2 | 2 | 0 | 0 | 0 | 6 | 0 | 10.0 |"]);
+});
+
+test("task log accepts an identical repeat, refuses a conflict, and gives a takeover its own row", () => {
+  const { env, add } = log();
+  assert.equal(add().status, 0);
+  assert.equal(add().status, 0);
+  assert.equal(add(Object.fromEntries(Object.entries(TASK).reverse())).status, 0);
+  assert.equal(readFileSync(env.PSTACK_TASK_LOG, "utf8").trim().split("\n").length, 1, "a repeat writes nothing");
+
+  const conflict = add({ minutes: 9 });
+  assert.equal(conflict.status, 2);
+  assert.match(conflict.stderr, /already recorded/);
+
+  assert.equal(add({ model: "gpt-6.2-sol", takeover: true }).status, 0);
+  assert.equal(cells(env).length, 2);
+});
+
+test("task log keeps counting lines without an ID and takes the later of two tied lines", () => {
+  const { env, add } = log();
+  const { partId, ...legacy } = { ...TASK, ...REJECTED };
+  const tied = (changes) => JSON.stringify({ ...TASK, ...RETRIED, partId: OTHER, ...changes });
+  writeFileSync(env.PSTACK_TASK_LOG, [JSON.stringify(legacy), JSON.stringify(legacy), "not json", tied({ minutes: 1 }), tied({ minutes: 7 })].join("\n") + "\n");
+  assert.equal(add(RETRIED).status, 0);
+  assert.deepEqual(cells(env), ["| deepseek-v4-1-flash-1017 high | read | 4 | 2 | 0 | 0 | 0 | 10 | 0 | 6.3 |"]);
+  assert.ok(readFileSync(env.PSTACK_TASK_LOG, "utf8").includes("not json"), "existing lines stay as they are");
+  assert.equal(statSync(env.PSTACK_TASK_LOG).mode & 0o777, 0o600);
+});
+
+test("task log keeps every line when two leads write at once", async () => {
+  const { env } = log();
+  const ids = Array.from({ length: 8 }, (_, i) => `${i}3333333-3333-4333-8333-333333333333`);
+  const codes = await Promise.all(ids.map((partId) => new Promise((done) => {
+    spawn(process.execPath, [tool("task-log.mjs"), "add", JSON.stringify({ ...TASK, partId })], { env: { ...process.env, ...env } }).on("close", done);
+  })));
+  assert.deepEqual(codes, ids.map(() => 0));
+  assert.deepEqual(cells(env), ["| deepseek-v4-1-flash-1017 high | test | 8 | 8 | 8 | 0 | 0 | 0 | 0 | 2.0 |"]);
 });
