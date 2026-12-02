@@ -1,6 +1,6 @@
 # pstack for T3 Code
 
-Personal T3 adaptation of pstack 0.15.50 for Codex and Claude. Includes 59 skills, 22 router playbooks, and 33 user-facing `pstack-*` launchers. Upstream engineering methods are preserved; T3 owns agent routing, worktrees, completion wakes, and PR watches.
+Personal T3 adaptation of pstack 0.15.50 for Codex and Claude. Includes 60 skills (59 from pstack, plus `discuss`), 22 router playbooks, and 34 user-facing `pstack-*` launchers. Upstream engineering methods are preserved; T3 owns agent routing, worktrees, completion wakes, and PR watches.
 
 ## Contents
 
@@ -22,7 +22,7 @@ The live profile is `~/.agents/pstack-models.md`; the copy in `config/` records 
 - Reading parts: the newest Codex Sol, low effort; `how explorer` uses it too.
 - Minor tests and changes: DeepSeek V4.1 Flash through Mistral Vibe, high effort. Both are chosen by `docs/harness/t3-team.md`.
 - Documentation and explanatory writing: GPT-6.1 Terra, medium effort.
-- Arena, architect, and interrogate: two seats, Sol high and Claude Opus 5.5 high.
+- Arena, architect, interrogate, and discuss: two seats, Sol high and Claude Opus 5.5 high.
 - Ordinary independent reviews: one fresh reviewer, Opus high for GPT-authored work and Sol high for Claude-authored work. Risky Mistral-authored work goes to the one that is not leading. Determine the author from artifact provenance, not the coordinator's model.
 - Reasoning adapts to difficulty up to high; ask before exceeding high. Explicit per-role efforts override the general medium-budget/high-reasoning preset.
 - Follow the thread model only when explicitly requested. Report unavailable configured choices and ask for a replacement.

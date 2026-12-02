@@ -6,6 +6,8 @@ Do the work yourself, without workers, when the user says "solo", when the job i
 
 ## 1. Split
 
+Suggest `$pstack-discuss` once, before you split, when the job has a risky part, has four or more parts, or rests on a choice that is hard to undo. Give the reason in one line and wait for a yes or no. On yes, read and follow `~/.agents/pstack-t3/skills/discuss/SKILL.md`. Skip the suggestion when the user already has an approved plan.
+
 Split a job with two or more separate parts, or one long minor or reading task. Give each part: a goal, the exact files it may write, what it needs first, and a check command with its expected result.
 
 Parts that share a file or need another part's result run in order. Everything else runs at the same time, across both models. Commit before you delegate: a worker's checkout starts from your last commit.
