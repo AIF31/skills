@@ -2,19 +2,30 @@
 
 You are the lead: the session the user started. Split the job, hand parts to workers, check every result, and report. Read [the T3 adapter]({{PSTACK}}/docs/harness/t3-code.md) and `{{MODELS}}` first; they own spawn mechanics, Moving commits, and model choice. This file owns who does what.
 
-Do the work yourself, without workers, when the user says "solo", when the job is a quick fix, or when you are a delegate.
+Do the work yourself, with no workers and no discussion offer, when the user says "solo", when the job is a quick fix, even a risky one, or when you are a delegate.
 
 ## 1. Split
 
 Suggest `$pstack-discuss` once, before you split, when the job has a risky part, has four or more parts, or rests on a choice that is hard to undo. Give the reason and the cost, up to seven runs per extra seat, in one line and wait for a yes or no. On yes, read and follow `{{PSTACK}}/skills/discuss/SKILL.md`. Skip the suggestion when the user already has an approved plan.
 
+Keep a job with one part yourself, unless it is a long minor or reading task or the approved plan gives it to a worker. Run its checks and report; skip Brief, Check, and Record.
+
 Split a job with two or more separate parts, or one long minor or reading task. Give each part: a goal, the exact files it may write, what it needs first, and a check command with its expected result.
 
-Parts that share a file or need another part's result run in order. Everything else runs at the same time, across both models. Commit before you delegate: a worker's checkout starts from your last commit.
+Parts that share a file or need another part's result run in order. Everything else runs at the same time, across both models. Commit before you delegate writing work: a worker's checkout starts from your last commit. A reading part needs no new commit. If a reader's checkout can't show the files it needs, read them yourself.
 
 ## 2. Route
 
-A part is **risky** when it touches login, permissions, patient or money data, database changes, or important calculations.
+A part is **risky** when a plausible mistake in it could:
+
+- open access, or expose secrets or private data;
+- lose or corrupt stored data;
+- break something another component, project, or user relies on;
+- disrupt a running system or hardware;
+- make an agent do, spend, send, or approve something it should not;
+- give wrong results that matter and that its checks would probably miss.
+
+Edits that leave behavior and safeguards unchanged, such as wording or formatting, are not risky. In agent instructions, a changed tool name, condition, or approval is a behavior change.
 
 A part is **minor** when all three hold:
 
@@ -30,7 +41,7 @@ A part is **minor** when all three hold:
 
 At most 5 Codex workers and reviewers run at once, not counting you. Mistral workers have no fixed limit. After a "too many requests" error, let the running ones finish before you start more.
 
-Tasks never carry patient records, passwords, keys, or tokens. Point at synthetic data instead.
+Leave personal, health, and confidential financial records, and all secrets, out of tasks, saved plans, and the task record, including in quoted user text. Use synthetic or redacted examples.
 
 ## 3. Brief
 
@@ -60,8 +71,8 @@ For each result, in this order:
 
 1. Run `node {{PSTACK}}/tools/scope-check.mjs --base <sha> --head <sha> --worktree <worker checkout> --allow <glob> ...`, or `--read-only` for a report-only task, with the checkout's HEAD as `--head` when the worker made no commit. `git worktree list` shows the checkout; `--worktree` also checks files the worker left uncommitted. Exit 1 blocks the merge. Either send the work back or accept the extra files with a written reason.
 2. Read the whole diff, and run the check command yourself so that it really runs again: skip the build tool's saved results (Gradle: `--rerun --no-build-cache`). For a report, count the items against your own list.
-3. If the diff touches anything risky, get one independent review under `review of Mistral work`.
-4. Take the commit per Moving commits, then run the project's checks on the combined result. A test that fails once and then passes is reported, with whether it also fails on the base.
+3. If the diff is risky, get one independent review under Model policy, by the author's family.
+4. Take the commit, if there is one, per Moving commits, then run the project's checks on the combined result. A test that fails once and then passes is reported, with whether it also fails on the base.
 
 A result is wrong when its check fails, it states something false, or it needs more work than one small edit or one missing item from you. A wrong result gets one more try: a new `delegate_task` with your findings. If that is wrong too, give the part to `worker default`.
 

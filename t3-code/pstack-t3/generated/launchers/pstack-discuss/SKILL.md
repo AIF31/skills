@@ -1,6 +1,6 @@
 ---
 name: pstack-discuss
-description: "Plan a big or risky job with several models before any work starts: each writes a plan, they comment and reply, you approve. Use for $pstack-discuss or 'discuss this'."
+description: "Plan a big or risky job with several models before any work starts: each writes a plan, they comment and reply, you approve. Use for $pstack-discuss."
 disable-model-invocation: true
 ---
 

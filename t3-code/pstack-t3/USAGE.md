@@ -23,7 +23,7 @@ The live profile is `~/.agents/pstack-models.md`; the copy in `config/` records 
 - Minor tests and changes: DeepSeek V4.1 Flash through Mistral Vibe, high effort. Both are chosen by `docs/harness/t3-team.md`.
 - Documentation and explanatory writing: GPT-6.1 Terra, medium effort.
 - Arena, architect, interrogate, and discuss: two seats, Sol high and Claude Opus 5.5 high.
-- Ordinary independent reviews: one fresh reviewer, Opus high for GPT-authored work and Sol high for Claude-authored work. Risky Mistral-authored work goes to the one that is not leading. Determine the author from artifact provenance, not the coordinator's model.
+- Ordinary independent reviews: one fresh reviewer, Opus high for GPT-authored work and Sol high for Claude-authored work. Mistral-authored work goes to the one that is not leading. Every risky delegated change gets such a review. Determine the author from artifact provenance, not the coordinator's model.
 - Reasoning adapts to difficulty up to high; ask before exceeding high. Explicit per-role efforts override the general medium-budget/high-reasoning preset.
 - Follow the thread model only when explicitly requested. Report unavailable configured choices and ask for a replacement.
 
@@ -70,7 +70,7 @@ The launchers are explicit-only, so a short pointer in `~/.claude/CLAUDE.md` and
 
 ```
 # Team delegation
-In T3 Code, I always allow delegation: this is my standing request. When a coding job has two or more separate parts, or one long minor task, read `~/.agents/pstack-t3/docs/harness/t3-team.md` before you start and follow it. Work alone on quick fixes, when I say "solo", and when another agent gave you the task.
+In T3 Code, I always allow delegation: this is my standing request. Read `~/.agents/pstack-t3/docs/harness/t3-team.md` before you start, and follow it, when a job has two or more separate parts, is one long minor or reading task, rests on a choice that is hard to undo, or is risky: a mistake could harm access, data, compatibility, running systems, agent actions, or important results. Work alone on quick fixes, when I say "solo", and when another agent gave you the task.
 ```
 
 See how each model is doing with `node ~/.agents/pstack-t3/tools/task-log.mjs summary`.
