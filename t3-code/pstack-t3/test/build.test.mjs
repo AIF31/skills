@@ -190,7 +190,7 @@ test("team routing and its tools are generated, and each Mistral rule has its ad
   for (const [, name] of team.matchAll(/tools\/([a-z-]+\.mjs)/g)) assert.ok(result.files.has(`tools/${name}`), name);
   for (const name of ["scope-check.mjs", "task-log.mjs"]) assert.ok(result.files.get(`tools/${name}`).executable, name);
   const adapter = body(result, "docs/harness/t3-code.md");
-  for (const term of ["review of Mistral work", "minor worker", "newest-sol", "`thinking` for Mistral Vibe"]) assert.ok(adapter.includes(term), term);
+  for (const term of ["review of Mistral work", "`reader`", "minor worker", "newest-sol", "`thinking` for Mistral Vibe"]) assert.ok(adapter.includes(term), term);
   assert.ok(adapter.includes(`${resolve(paths.out)}/docs/harness/t3-team.md`));
 });
 

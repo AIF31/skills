@@ -13,8 +13,9 @@ Approved in the design interview, including the final high-effort changes. The l
 
 ## Team routing, approved 2026-12-02
 
-- The lead is whichever session the user starts. It splits jobs with two or more separate parts, or one long minor task. "Solo" turns this off.
-- Minor, non-risky parts go to DeepSeek through Mistral Vibe at high; everything else to the newest Sol at high. DeepSeek gets two tries, then Sol.
+- The lead is whichever session the user starts. It splits jobs with two or more separate parts, or one long minor or reading task. "Solo" turns this off.
+- Reading parts go to the newest Sol at low, after DeepSeek got both trial reading tasks wrong on its first try.
+- Minor, non-risky tests and small changes go to DeepSeek through Mistral Vibe at high; everything else to the newest Sol at high. DeepSeek gets two tries, then Sol.
 - At most 5 Codex workers and reviewers at once. Mistral has no fixed limit.
 - Workers run on Auto in their own checkout. The lead checks every result; unassigned edits block the merge until accepted with a reason.
 - Risky Mistral work gets a review from the premium family that is not leading.
@@ -27,6 +28,7 @@ All named models were reported available by T3 capabilities during this intervie
 
 | Role | Starting model and effort |
 | --- | --- |
+| reader | codex/newest-sol low |
 | minor worker | mistral_vibe/deepseek-v4-1-flash-1017 high |
 | feature, refactoring | codex/newest-sol high |
 | bug-fix | codex/newest-sol high |
@@ -34,7 +36,7 @@ All named models were reported available by T3 capabilities during this intervie
 | hillclimb | codex/newest-sol high |
 | judgment and prose | codex/newest-sol high; documentation override below |
 | hardest tasks | codex/newest-sol high |
-| how explorer | mistral_vibe/deepseek-v4-1-flash-1017 high |
+| how explorer | codex/newest-sol low |
 | how explainer | codex/gpt-6.1-terra medium |
 | why investigators | codex/newest-sol high |
 | why synthesizer | codex/newest-sol high |

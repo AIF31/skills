@@ -19,7 +19,8 @@ The generated bundle is a checked-in snapshot of the installation at `~/.agents/
 The live profile is `~/.agents/pstack-models.md`; the copy in `config/` records the approved baseline. Role settings are read by the adapter rather than automatically injected into every T3 conversation.
 
 - General delegated work: the newest Codex Sol, high effort.
-- Minor tasks: DeepSeek V4.1 Flash through Mistral Vibe, high effort, chosen by `docs/harness/t3-team.md`.
+- Reading parts: the newest Codex Sol, low effort; `how explorer` uses it too.
+- Minor tests and changes: DeepSeek V4.1 Flash through Mistral Vibe, high effort. Both are chosen by `docs/harness/t3-team.md`.
 - Documentation and explanatory writing: GPT-6.1 Terra, medium effort.
 - Arena, architect, and interrogate: two seats, Sol high and Claude Opus 5.5 high.
 - Ordinary independent reviews: one fresh reviewer, Opus high for GPT-authored work and Sol high for Claude-authored work. Risky Mistral-authored work goes to the one that is not leading. Determine the author from artifact provenance, not the coordinator's model.

@@ -14,6 +14,7 @@ Read [the T3 adapter]({{PSTACK}}/docs/harness/t3-code.md), then the current mode
 5. Validate every explicit provider/model/effort against detected capabilities. Report an unavailable configured choice and ask for a replacement; preserve the choice until the user changes it. Do not silently switch models or drop panel seats. Write the whole rule to `{{MODELS}}`, without frontmatter. Include `# budget: <preset> (<effort>)` and any user-chosen effort ceiling, adaptation rule, and explicit thread-model override. Keep these roles:
 
    - `worker default`
+   - `reader`
    - `minor worker`
    - `feature, refactoring`
    - `bug-fix`

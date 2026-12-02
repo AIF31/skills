@@ -6,7 +6,7 @@ Do the work yourself, without workers, when the user says "solo", when the job i
 
 ## 1. Split
 
-Split a job with two or more separate parts, or one long minor task. Give each part: a goal, the exact files it may write, what it needs first, and a check command with its expected result.
+Split a job with two or more separate parts, or one long minor or reading task. Give each part: a goal, the exact files it may write, what it needs first, and a check command with its expected result.
 
 Parts that share a file or need another part's result run in order. Everything else runs at the same time, across both models. Commit before you delegate: a worker's checkout starts from your last commit.
 
@@ -17,12 +17,13 @@ A part is **risky** when it touches login, permissions, patient or money data, d
 A part is **minor** when all three hold:
 
 - its files are known now;
-- a check command or a concrete question decides whether it is right;
+- a check command decides whether it is right;
 - it is not risky.
 
 | Part | Goes to |
 | --- | --- |
-| Minor: reading code, tests, small well-defined changes | `minor worker` |
+| Reading: answers a question and changes no files, whatever its subject. A review is not reading | `reader` |
+| Minor: tests, small well-defined changes | `minor worker` |
 | Everything else, and anything you are unsure about | The matching role in `~/.agents/pstack-models.md` |
 
 At most 5 Codex workers and reviewers run at once, not counting you. Mistral workers have no fixed limit. After a "too many requests" error, let the running ones finish before you start more.
@@ -33,7 +34,7 @@ Tasks never carry patient records, passwords, keys, or tokens. Point at syntheti
 
 Every worker is `delegate_task` with `isolation: "worktree"`, `target` from the role, and its effort under the option ID the model lists (`thinking` for Mistral Vibe). Leave `runtimeMode` unset. Run `git rev-parse HEAD` for every brief and use that SHA as the base: taking a finished commit moves where the next worker starts.
 
-A reading brief says how many items the answer must cover, or how to list them all, and defines every grouping word it uses, such as "certain".
+A `reader` brief is report-only. It says how many items the answer must cover, or how to list them all, and defines every grouping word it uses, such as "certain".
 
 A `minor worker` gets this brief in place of the adapter's delegate header. Every other worker, including a takeover, gets the adapter's header:
 
@@ -77,7 +78,7 @@ Start a backup only after a real usage-limit error. Tell the user each time in o
 | Who ran out | Backup |
 | --- | --- |
 | Mistral | Newest Sol at medium, then stop and ask |
-| Codex, a medium part | `minor worker`, then Opus high reviews every result |
+| Codex, a medium or reading part | `minor worker`, then Opus high reviews every result |
 | Codex, a hard or risky part | Opus high, then stop and ask |
 | A reviewer | Wait or ask; every required review still happens |
 | You, the lead | Stop. The user continues on the other provider |

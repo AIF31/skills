@@ -21,8 +21,11 @@ A group of agents assigned to generate or assess alternatives within one pstack 
 The session the user started. It splits a job, hands parts to workers, checks their results, and reports.
 _Avoid_: Orchestrator, coordinator
 
+**Reading task**:
+A part that answers a question and changes no files.
+
 **Minor task**:
-A part whose files are known, whose result can be checked, and that is not risky.
+A test or small change whose files are known, whose result a command can check, and that is not risky.
 
 **Risky**:
 Touching login, permissions, patient or money data, database changes, or important calculations.

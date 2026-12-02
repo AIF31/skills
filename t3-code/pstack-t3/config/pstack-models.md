@@ -15,6 +15,7 @@
 # usage-limit backups: only those in docs/harness/t3-team.md, after a real limit error, announced each time; paid credits never.
 # auto / inherit-parent: inherit the parent provider, model, and options.
 worker default: codex/newest-sol high
+reader: codex/newest-sol low
 minor worker: mistral_vibe/deepseek-v4-1-flash-1017 high
 feature, refactoring: codex/newest-sol high
 bug-fix: codex/newest-sol high
@@ -23,7 +24,7 @@ hillclimb: codex/newest-sol high
 judgment and prose: codex/newest-sol high
 hardest tasks: codex/newest-sol high
 documentation: codex/gpt-6.1-terra medium
-how explorer: mistral_vibe/deepseek-v4-1-flash-1017 high
+how explorer: codex/newest-sol low
 how explainer: codex/gpt-6.1-terra medium
 why investigators: codex/newest-sol high
 why synthesizer: codex/newest-sol high
