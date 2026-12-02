@@ -8,13 +8,13 @@ disable-model-invocation: true
 
 Several models plan one job, argue it out, and hand the user one plan to approve. Read [the T3 adapter]({{PSTACK}}/docs/harness/t3-code.md), [Team routing]({{PSTACK}}/docs/harness/t3-team.md), and `{{MODELS}}` first.
 
-Until the user approves the plan, the only writes are in the plan folder, by you and the seats. The project stays untouched and no work is delegated.
+Until the user approves the plan, the only writes are yours, in the plan folder. The project stays untouched and no work is delegated.
 
 ## 1. Frame
 
-Make `~/.agents/plans/<YYYY-MM-DD>-<slug>/` with mode 700. It stays on this computer: never commit it, push it, or paste it into a pull request.
+Make `~/.agents/plans/<YYYY-MM-DD>-<slug>/` with mode 700. It stays on this computer, out of commits and pull requests.
 
-Write `brief.md` there: the goal, the user's words verbatim, decisions already made, limits, what counts as done, paths to read, the project path, and its HEAD. Leave out patient records, passwords, keys, and tokens. Ask the user first when the goal or done is unclear.
+Write `brief.md` there: the goal, the user's words verbatim, decisions already made, limits, what counts as done, paths to read, the project path, and its HEAD. Word each limit so a model can check it and read it only one way: "one line per task" must say whether it means the file or the count. Leave out patient records, passwords, keys, and tokens. Ask the user first when the goal or done is unclear.
 
 Record `git status --porcelain` and HEAD of the project. Compare them after every step below. If either changed, stop and tell the user.
 
@@ -28,19 +28,17 @@ Every seat step is a new `delegate_task` with `isolation: "shared"` and this hea
 
 ```
 You are the <model> seat in a planning discussion. Do it yourself and start no subagents.
-Read first: <plan folder>/brief.md, <files for this step>.
-The project is <path>. Read it freely and run commands that only read. Change nothing there.
-You may write one file: <plan folder>/<file for this step>.
-If you cannot write it, put its full text in your reply.
-Never read another seat's file that is not listed above.
+From <plan folder>, read only: brief.md, <files for this step>.
+The project is <path>. Read it freely. Your work is read-only, in the project and everywhere else.
+Reply with the full text of each file for this step, under "## <file name>".
 End with: DONE or BLOCKED.
 ```
 
-Save a seat's text word for word when it comes back in the reply. A seat that wrote nothing gets one new try, then counts as unavailable.
+Save each text word for word, and check that the saved file starts and ends as the reply does. When the wake cuts the reply off, read it in full with `t3_thread_read`. A seat that returns no text gets one new try, then counts as unavailable.
 
 ## 3. Plans
 
-Start every delegate seat at once, then write your own plan before you open theirs. Each seat writes `plan-<seat>.md`, two pages at most:
+Start every delegate seat at once, then write your own plan before you open theirs. Each seat's file is `plan-<seat>.md`, two pages at most:
 
 - the approach, and why it beats the next best one;
 - the parts: for each, its goal, the files it may change, what it needs first, and a check command with the expected result;
@@ -53,7 +51,7 @@ Start every delegate seat at once, then write your own plan before you open thei
 Two rounds at most. A round has two steps, and each seat does both, you included:
 
 1. **Comment.** Read every other plan and its replies so far. Write `round-<n>-comments-<seat>.md`: either `SATISFIED`, or numbered comments. A comment names the plan, the problem, what to do instead, and the evidence. It is worth raising only if it changes what gets built, checked, or risked.
-2. **Reply.** Read the comments on your plan. Write `round-<n>-replies-<seat>.md`: answer every number with `AGREE` and the change, or `DISAGREE` and the reason. Then update `plan-<seat>.md`. Agree because the evidence holds, not to finish.
+2. **Reply.** Read the comments on your plan. Write `round-<n>-replies-<seat>.md`: answer every number with `AGREE` and the change, or `DISAGREE` and the reason. Then update `plan-<seat>.md`. Agree only when the evidence holds.
 
 Skip the replies and go to step 5 when every seat is `SATISFIED`. A comment still answered `DISAGREE` after round 2 is a disagreement.
 
@@ -61,11 +59,21 @@ Keep the scope: a comment that adds work the goal does not need is answered `DIS
 
 ## 5. Combine
 
-Write `plan.md`: the approach, the decisions with the seat each came from, the disagreements with each side's reason, the open questions, and the task list. Where the final plans differ and no comment covered it, that is a disagreement too. The user settles disagreements, so leave each one open and mark your recommendation.
+Write `plan.md`: limits, approach, decisions with the seat each came from, disagreements with each side's reason, open questions, task list, and risks. Start from the fullest final plan and add from the others. It is complete when every decision, limit, check, and risk in every final plan is in `plan.md`.
+
+Where the final plans differ, or one is silent on what the other decides after arguing it, that is a disagreement. The user settles it: leave it open, give each side's reason, and mark your recommendation as the lead's. Names and wording are yours to pick.
 
 Each task follows Team routing's Split and Route: part, goal, files, needs first, check command, and who does it.
 
-Then one fresh delegate on a seat of another family checks `plan.md` against every `plan-*.md` and reply. It lists anything missing, changed, or wrongly routed, and any disagreement that was dropped. With no such seat, ask the user. Fix what it finds and have a new delegate check once more. Anything still disputed joins the disagreements.
+Then a fresh delegate on a seat of another family checks it, with this brief. With no such seat, ask the user.
+
+```
+Check <plan folder>/plan.md against every other file in that folder and against Route in {{PSTACK}}/docs/harness/t3-team.md. Do it yourself and start no subagents. Your work is read-only.
+List what changes what gets built, checked, or decided: a point missing or changed in meaning, a decision credited to the wrong seat, a task routed wrongly, a disagreement dropped or settled for the user. Give the file and the text for each. The lead may recommend while the choice stays open.
+Reply with FAITHFUL or the list. End with: DONE or BLOCKED.
+```
+
+Fix what it finds, then have one new delegate check again. Fix the rest and tell the user what the last check found; anything disputed joins the disagreements.
 
 ## 6. Ask
 
