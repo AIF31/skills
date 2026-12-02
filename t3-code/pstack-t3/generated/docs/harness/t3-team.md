@@ -59,7 +59,7 @@ For each result, in this order:
 3. If the diff touches anything risky, get one independent review under `review of Mistral work`.
 4. Take the commit per Moving commits, then run the project's checks on the combined result. A test that fails once and then passes is reported, with whether it also fails on the base.
 
-A wrong result gets one more try: a new `delegate_task` with your findings. If that is wrong too, give the part to `worker default`.
+A result is wrong when its check fails, it states something false, or it needs more work than one small edit or one missing item from you. A wrong result gets one more try: a new `delegate_task` with your findings. If that is wrong too, give the part to `worker default`.
 
 ## 5. Record
 
