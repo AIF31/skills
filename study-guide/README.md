@@ -32,8 +32,9 @@ or Chromium, and a Manim Community environment (`~/manimations` by default).
 
 ## Replacing the vault's `verified-lecture-study-guide`
 
-Planned, after a full pilot on a real course (sources to vault, with the reviewer, exports and vault
-checks, run from both Claude Code and Codex):
+Piloted once, from Claude Code, on a course quiz (1 December 2026): sources to vault, figures, reviewer
+PASS, exports. Still missing for a full pilot: a run from Codex, and the vault's own checks (they need
+PowerShell and a Windows MathJax path). After those:
 
 1. Move `references/recording-and-transcription.md` from the old skill to `vault-ingest` (or the audio
    skill) and update the link in `vault-ingest/SKILL.md` that points into the old skill.

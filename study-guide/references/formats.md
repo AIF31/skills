@@ -25,7 +25,7 @@ lists:
 whitelist: ["4 s", "50 MHz"]          # numbers allowed without being facts
 ```
 
-`status` is one of `measured`, `simulated`, `estimated`, `stated` (by an instructor or a datasheet), `derived`; `source` names where it came from. Write a number with a space before its unit (`10 ns`, `8.68 µs`); the checker reads numbers that way. Sheet text and rows refer to a fact as `{{key}}`. Guide and Q&A prose stay plain text: `check_consistency.py` reads every number with a unit and every count claim in them.
+`status` is one of `measured`, `simulated`, `estimated`, `stated` (by an instructor or a datasheet), `derived`; `source` names where it came from. Write a number with a space before its unit (`10 ns`, `8.68 µs`); the checker reads numbers that way. Signs count: for a fact of `−1.59 dB`, a passage that says `1.59 dB` fails. Add the unsigned form to `also` only if the prose really says "1.59 dB below". Sheet text and rows refer to a fact as `{{key}}`. Guide and Q&A prose stay plain text: `check_consistency.py` reads every number with a unit and every count claim in them.
 
 ## Cards
 
@@ -57,6 +57,7 @@ title: "..."
 paper: a4-landscape            # a4-portrait, letter-landscape, letter-portrait
 kind: exam                     # exam: exam-eligible; study: study-only, labelled on every page
 pages: 2                       # exam: the assessment's limit; study: the count in the approved plan
+type_size: 9                   # body type in pt: 9 (default), 10, 11 or 12 for a sheet to copy by hand
 sparse: false                  # true only if the approved plan says the sheet is sparse on purpose
 macros: {'\fclk': 'f_{\mathrm{clk}}'}
 sides:
@@ -74,4 +75,4 @@ sides:
           note: "small print under the box"
 ```
 
-Put TeX in single-quoted YAML strings. In double quotes `\a`, `\b`, `\f`, `\t` become control codes; the scripts refuse such files.
+Put TeX in single-quoted YAML strings. In double quotes `\a`, `\b`, `\f`, `\t` become control codes; the scripts refuse such files, and report a bad escape such as `\m` with its line.

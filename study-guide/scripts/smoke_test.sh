@@ -31,6 +31,20 @@ run "pack agrees with facts.yaml" uv run check_consistency.py --facts "$PACK/fac
 out="$(uv run check_consistency.py --facts "$PACK/facts.yaml" "$PACK/regression/bad-qa.md" 2>&1)"
 if grep -q "missing \['ALL_RED_2'\]" <<<"$out" && grep -q "10.5 ns" <<<"$out"; then ok "regression: count and unknown number caught"; else bad "regression not caught"; echo "$out"; fi
 
+cat >"$W/signed.yaml" <<'EOF'
+facts:
+  - {key: limit, value: "−1.59 dB", also: ["-1.59 dB"]}
+  - {key: gain, value: "+3 dB"}
+EOF
+printf 'The limit is −1.59 dB (-1.59 dB); the gain is 3 dB.\n' >"$W/signed-ok.md"
+printf 'The limit is 1.59 dB.\n\nThe gain is −3 dB.\n' >"$W/signed-bad.md"
+run "signed numbers accepted" uv run check_consistency.py --facts "$W/signed.yaml" "$W/signed-ok.md"
+out="$(uv run check_consistency.py --facts "$W/signed.yaml" "$W/signed-bad.md" 2>&1)"
+if grep -q "'1.59 dB'" <<<"$out" && grep -q "'−3 dB'" <<<"$out"; then ok "regression: lost and added minus signs caught"; else bad "minus signs not caught"; echo "$out"; fi
+printf 'facts:\n  - {key: d, value: "$d_{\\min}$"}\n' >"$W/bad.yaml"
+out="$(uv run check_consistency.py --facts "$W/bad.yaml" "$W/signed-ok.md" 2>&1)"
+if grep -q "bad.yaml:2:.*single-quoted" <<<"$out" && ! grep -q Traceback <<<"$out"; then ok "regression: a bad YAML escape is a readable error"; else bad "YAML error"; echo "$out"; fi
+
 step "Prose guard"
 run "snapshot" uv run prose_guard.py snapshot "$PACK/guide.md" "$PACK/qa-extra.md" --out "$W/guard.json"
 run "unchanged text compares clean" uv run prose_guard.py compare "$W/guard.json"
@@ -42,6 +56,17 @@ run "latex checks" uv run check_sheet.py "$W/sheet_latex.pdf" --sheet "$PACK/she
 run "html build (offline assets)" uv run build_sheet.py "$PACK/sheet.yaml" --facts "$PACK/facts.yaml" --out "$W/sheet_html.pdf" --engine html --work "$W/html"
 run "html checks" uv run check_sheet.py "$W/sheet_html.pdf" --sheet "$PACK/sheet.yaml" --facts "$PACK/facts.yaml"
 
+sed 's/^sparse: false.*/sparse: true\ntype_size: 11/' "$PACK/sheet.yaml" >"$W/large.yaml"
+cp -r "$PACK/figures" "$W/"
+run "large-type build (latex)" uv run build_sheet.py "$W/large.yaml" --facts "$PACK/facts.yaml" --out "$W/large.pdf" --work "$W/latex-large"
+run "large-type build (html)" uv run build_sheet.py "$W/large.yaml" --facts "$PACK/facts.yaml" --out "$W/large_html.pdf" --engine html --work "$W/html-large"
+# the same word must print about 11/9 taller in both engines
+height() { pdftotext -bbox "$1" - | sed -n 's/.*yMin="\([0-9.]*\)".*yMax="\([0-9.]*\)">clock<.*/\1 \2/p' | awk 'NR==1{printf "%.2f", $2-$1}'; }
+for e in "sheet_latex large" "sheet_html large_html"; do
+  set -- $e
+  if awk -v a="$(height "$W/$1.pdf")" -v b="$(height "$W/$2.pdf")" 'BEGIN{exit !(a>0 && b/a>1.15 && b/a<1.3)}'; then ok "type_size 11 scales the type ($2)"; else bad "type_size 11 ($2): $(height "$W/$1.pdf") to $(height "$W/$2.pdf")"; fi
+done
+
 step "Guide and Q&A PDFs"
 run "guide pdf" uv run build_pdf.py guide "$PACK/guide.md" --out "$W/Guide.pdf"
 run "qa pdf" uv run build_pdf.py qa "$W/Quick QA obsidian.md" --out "$W/Quick QA.pdf"
@@ -50,7 +75,16 @@ if pdffonts "$W/Guide.pdf" | grep -q "SourceSerif4" && pdftotext "$W/Guide.pdf" 
 step "Study page"
 run "local page" uv run build_page.py --pack "$PACK/pack.yaml" --guide "$PACK/guide.md" --qa "$W/Quick QA github.md" --facts "$PACK/facts.yaml" --sheet "$PACK/sheet.yaml" --sheet-pdf "$W/sheet_latex.pdf" --mode local --out "$W/page-local"
 run "hosted page" uv run build_page.py --pack "$PACK/pack.yaml" --guide "$PACK/guide.md" --qa "$W/Quick QA obsidian.md" --facts "$PACK/facts.yaml" --sheet "$PACK/sheet.yaml" --mode hosted --out "$W/page-hosted"
-if grep -q "cdnjs.cloudflare.com/ajax/libs/KaTeX/" "$W/page-hosted/index.html" && ! grep -q 'vendor/' "$W/page-hosted/index.html"; then ok "hosted page uses the allowed CDNs"; else bad "hosted page assets"; fi
+h="$W/page-hosted/index.html"
+if grep -q "cdnjs.cloudflare.com/ajax/libs/KaTeX/.*katex.min.js" "$h" && grep -q 'href="vendor/katex/katex.min.css"' "$h" \
+   && ! grep -q 'cdnjs[^"]*katex.min.css' "$h" && [ -f "$W/page-hosted/vendor/katex/fonts/KaTeX_Main-Regular.woff2" ] \
+   && ! grep -q 'src="build/' "$h"; then ok "hosted page: scripts on cdnjs, KaTeX CSS and fonts served as its own files"; else bad "hosted page assets"; fi
+rm -rf "${W:?}/stale" && mkdir -p "$W/stale" && cp -r "$PACK/." "$W/stale/"
+stale() { uv run build_page.py --pack "$W/stale/pack.yaml" --guide "$W/stale/guide.md" --qa "$W/Quick QA github.md" --facts "$W/stale/facts.yaml" --sheet "$W/stale/sheet.yaml" --mode hosted --out "$W/stale/build/page"; }
+run "page built inside the pack folder" stale
+cp "$W/stale/figures/blocks_light.png" "$W/stale/figures/blocks.png"
+run "page rebuilt after a figure changed" stale
+if cmp -s "$W/stale/figures/blocks.png" "$W/stale/build/page/figures/blocks.png" && ! grep -q 'src="build/' "$W/stale/build/page/index.html"; then ok "regression: a rebuild replaces the changed figure"; else bad "stale figure after a rebuild"; fi
 res="$(probe "$W/page-local/index.html")"
 if [ "$res" = 'data-test="mark,math,tabs,leitner"' ]; then ok "local page works offline: marks, math, tabs, Leitner queue"; else bad "local page interaction: $res"; fi
 mkdir -p "$W/single" && cp "$W/page-local/sample-traffic-light.html" "$W/single/"

@@ -17,7 +17,7 @@ Two themes. Dark: the figures' own black `#000000` plate, chalk `#ECECEC`, graph
 
 ## Host branches
 
-- **Claude Code with the Artifact tool**: `--mode hosted`. Load the `artifact-design` and `artifact-capabilities` skills before the first publish if the host asks for them. Publish `<out>/index.html` as the page, every other file in `<out>` as `files` at its relative path (figures, clips and `cheat-sheet.pdf`), with `capabilities: {db: {}, user: {}}` and a one-word icon such as `book`. It is private by default; the student shares it from its Share menu.
+- **Claude Code with the Artifact tool**: `--mode hosted`. Load the `artifact-design` and `artifact-capabilities` skills before the first publish if the host asks for them. Publish `<out>/index.html` as the page, every other file in `<out>` as `files` at its relative path (figures, clips, `cheat-sheet.pdf`, and `vendor/katex/`: artifacts block stylesheets from CDNs, so the page serves KaTeX's CSS and fonts itself), with `capabilities: {db: {}, user: {}}` and a one-word icon such as `book`. It is private by default; the student shares it from its Share menu. If the Artifact tool cannot read the staging folder, copy `<out>` into its scratchpad and publish from there.
 - **Codex, offline, or no Artifact tool**: `--mode local`. Hand over `<out>/<pack id>.html`: one self-contained file (fonts, KaTeX and figures inside) that the student sends to the phone (AirDrop, Taildrop, email to themselves, a drive) and opens in its browser.
 
 ## Acceptance

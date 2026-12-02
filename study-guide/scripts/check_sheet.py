@@ -82,7 +82,7 @@ def main() -> None:
     ap.add_argument("--facts", type=Path)
     ap.add_argument("--log", type=Path, help="LaTeX log, for overfull boxes")
     ap.add_argument("--fill", type=float, default=0.85)
-    ap.add_argument("--min-type", type=float, default=3.5, help="smallest word height in pt (FAIL below)")
+    ap.add_argument("--min-type", type=float, default=3.5, help="smallest word height in pt at type_size 9 (FAIL below)")
     a = ap.parse_args()
     sheet = sl.load_yaml(a.sheet)
     facts = sl.fact_table(sl.load_yaml(a.facts)) if a.facts else {}
@@ -120,7 +120,8 @@ def main() -> None:
             report("WARN" if sparse else "FAIL", "fill", detail + (" (sparse on purpose)" if sparse else f"; needs {a.fill:.0%}"))
 
     mh = min_word_height(a.pdf)
-    report("PASS" if mh >= a.min_type else "FAIL", "smallest type", f"{mh:.1f} pt word height (floor {a.min_type} pt)")
+    floor = a.min_type * sheet.get("type_size", 9) / 9
+    report("PASS" if mh >= floor else "FAIL", "smallest type", f"{mh:.1f} pt word height (floor {floor:.1f} pt)")
 
     split = []
     for i in range(1, pages + 1):

@@ -34,7 +34,7 @@ fetch() {
 [ "${1:-}" = "--fetch" ] && fetch
 
 echo "study-guide preflight"
-for t in latexmk pdflatex pdftotext pdftoppm pdfinfo uv; do
+for t in latexmk pdflatex pdftotext pdftoppm pdfinfo uv ffmpeg; do
   if command -v "$t" >/dev/null 2>&1; then ok "$t" "$(command -v "$t")"; else miss "$t" "needed"; fi
 done
 CHROME=""
@@ -53,6 +53,13 @@ else
   miss "offline assets" "run: $0 --fetch"
 fi
 if curl -fsS -o /dev/null -m 5 https://cdnjs.cloudflare.com/ajax/libs/KaTeX/$KATEX/katex.min.js 2>/dev/null; then ok "network" "cdnjs reachable"; else miss "network" "offline: use the local page package"; fi
+echo "skills it uses (Codex reads ~/.agents/skills, Claude Code ~/.claude/skills):"
+for s in grilling humanizer manim-animations mineru; do
+  where=""
+  [ -f "$HOME/.agents/skills/$s/SKILL.md" ] && where="Codex"
+  [ -f "$HOME/.claude/skills/$s/SKILL.md" ] && where="${where:+$where and }Claude Code"
+  if [ -n "$where" ]; then ok "$s" "$where"; else miss "$s" "not installed"; fi
+done
 echo "dispatch routes (see references/dispatch.md):"
 command -v codex >/dev/null 2>&1 && ok "codex CLI" "$(command -v codex)" || miss "codex CLI" "not on PATH"
 command -v claude >/dev/null 2>&1 && ok "claude CLI" "$(command -v claude)" || miss "claude CLI" "not on PATH"

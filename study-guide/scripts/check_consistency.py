@@ -7,7 +7,8 @@
   uv run check_consistency.py --facts facts.yaml guide.md "Quick QA.md" sheet.yaml ...
 
 1. Every number with a unit (outside math and code) must be a fact's value, one of its `also`
-   spellings, or in the whitelist. A slip such as 10.5 ns for 10 ns shows up as unknown.
+   spellings, or in the whitelist. A slip such as 10.5 ns for 10 ns shows up as unknown, and so
+   does a lost or added minus sign (1.59 dB for −1.59 dB). A leading plus is ignored.
 2. A passage (paragraph, list item, card, table row) that names a list (its `names`) and claims a
    count right before the list's noun ("six states") must give the right count, and if it names
    two or more items it must name them all.
@@ -24,7 +25,8 @@ import studylib as sl
 
 WORDS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen "
                                     "fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
-NUM = re.compile(rf"(?<![\w.]){'(?:[+−-])?'}(\d[\d,]*(?:\.\d+)?)\s?({sl.UNIT_RE})(?![A-Za-z0-9])")
+# A sign counts only when it does not follow a word or number, so "10-20 ns" stays a range.
+NUM = re.compile(rf"(?<![\w.])([+−-]?)(\d[\d,]*(?:\.\d+)?)\s?({sl.UNIT_RE})(?![A-Za-z0-9])")
 
 
 def norm(v: str) -> str:
@@ -104,7 +106,7 @@ def main() -> None:
         for line, unit in passages(path, table):
             plain = strip_math_code(unit)
             for m in NUM.finditer(plain):
-                token = f"{m.group(1)} {m.group(2)}"
+                token = f"{m.group(1)}{m.group(2)} {m.group(3)}"
                 if norm(token) not in known:
                     findings.append(f"{path.name}:{line}: unknown number '{token}' (not a fact value, `also` or whitelisted)")
             low = unit.lower()

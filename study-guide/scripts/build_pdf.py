@@ -67,10 +67,12 @@ def main() -> None:
     ap.add_argument("--title")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--study-only", action="store_true")
+    ap.add_argument("--work", type=Path, help="folder for the intermediate HTML (default: a temporary folder)")
     a = ap.parse_args()
     md = a.source.read_text(encoding="utf-8")
     title = a.title or (re.search(r"^# (.+)$", md, re.M) or [None, a.source.stem])[1]
-    work = Path(tempfile.mkdtemp(prefix="print-"))
+    work = a.work or Path(tempfile.mkdtemp(prefix="print-"))
+    work.mkdir(parents=True, exist_ok=True)
     sl.local_assets(work)
     if a.kind == "guide":
         root = a.figures or a.source.parent

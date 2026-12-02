@@ -25,7 +25,14 @@ def load_yaml(path: Path | None) -> dict:
     `\\b`, `\\f`, `\\t` become control codes, so TeX like `$\\alpha$` must go in single quotes."""
     if not path:
         return {}
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    try:
+        data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as e:
+        mark = getattr(e, "problem_mark", None)
+        where = f"{path}:{mark.line + 1}:{mark.column + 1}" if mark else str(path)
+        hint = ("; put TeX in single-quoted YAML strings ('$d_{\\min}$')"
+                if "escape" in str(getattr(e, "problem", "")) else "")
+        raise SystemExit(f"{where}: {getattr(e, 'problem', None) or e}{hint}") from None
     _no_control(data, str(path))
     return data
 
@@ -237,7 +244,9 @@ def resolve_figure(root: Path | None, src: str) -> str | None:
     name = unquote(src)
     if (root / name).exists():
         return name
-    hit = next(iter(sorted(root.rglob(Path(name).name))), None)
+    # Shallowest match first, so an earlier build's copy (build/page/figures/...) never wins.
+    hits = sorted(root.rglob(Path(name).name), key=lambda p: (len(p.relative_to(root).parts), p.as_posix()))
+    hit = hits[0] if hits else None
     return hit.relative_to(root).as_posix() if hit else None
 
 
@@ -411,11 +420,25 @@ def local_assets(out_dir: Path) -> None:
     (vendor / "fonts.css").write_text(css + "\n", encoding="utf-8")
 
 
+def hosted_assets(out_dir: Path) -> None:
+    """KaTeX's stylesheet and woff2 fonts in out_dir/vendor/katex: claude.ai artifacts block stylesheets
+    from script CDNs, so a hosted page serves them as its own files (scripts may stay on cdnjs)."""
+    katex = CACHE / f"katex-{KATEX_VERSION}"
+    if not (katex / "katex.min.css").exists():
+        raise SystemExit(f"offline assets missing in {CACHE}: {CACHE_HINT}")
+    dest = out_dir / "vendor" / "katex"
+    (dest / "fonts").mkdir(parents=True, exist_ok=True)
+    shutil.copy(katex / "katex.min.css", dest / "katex.min.css")
+    for f in (katex / "fonts").glob("*.woff2"):
+        shutil.copy(f, dest / "fonts" / f.name)
+
+
 def head_assets(mode: str, prefix: str = "") -> str:
-    """<link>/<script> tags for KaTeX and the fonts. mode: 'local' (vendor/ next to the page) or 'hosted' (CDN)."""
+    """<link>/<script> tags for KaTeX and the fonts. mode: 'local' (vendor/ next to the page) or 'hosted'
+    (Google Fonts, KaTeX scripts from cdnjs, KaTeX CSS from vendor/katex: see hosted_assets)."""
     if mode == "hosted":
         return (f'<link rel="stylesheet" href="{GOOGLE_FONTS}">\n'
-                f'<link rel="stylesheet" href="{CDN}/katex.min.css">\n'
+                f'<link rel="stylesheet" href="{prefix}vendor/katex/katex.min.css">\n'
                 f'<script defer src="{CDN}/katex.min.js"></script>\n'
                 f'<script defer src="{CDN}/contrib/auto-render.min.js"></script>\n')
     v = f"{prefix}vendor"

@@ -14,6 +14,9 @@ pre { background: var(--tint); padding: 6pt 8pt; border-radius: 3pt; font-size: 
 table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.2pt; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
+table { break-inside: avoid; }
+/* keep a lead-in line ("Likely questions:", "Worked, ...:") with what follows it */
+p:has(+ ul), p:has(+ table), p:has(+ p .katex-display), p:has(+ .katex-display) { break-after: avoid; }
 th { text-align: left; font-weight: 600; color: var(--label); border-bottom: 0.8pt solid #444; padding: 3pt 5pt; }
 td { border-bottom: 0.4pt solid var(--rule); padding: 3pt 5pt; vertical-align: top; }
 figure { margin: 8pt auto 10pt; text-align: center; break-inside: avoid; }

@@ -25,10 +25,22 @@ PAPERS = {"a4-landscape": ("a4paper,landscape", "A4 landscape"), "a4-portrait": 
           "letter-landscape": ("letterpaper,landscape", "letter landscape"), "letter-portrait": ("letterpaper", "letter portrait")}
 
 
+def type_size(sheet: dict) -> int:
+    """`type_size` in pt: 9 (default, dense) or larger, for a sheet the student copies by hand."""
+    size = sheet.get("type_size", 9)
+    if size not in (9, 10, 11, 12):
+        raise SystemExit(f"sheet.yaml: type_size must be 9, 10, 11 or 12, not {size!r}")
+    return size
+
+
 def to_tex(sheet: dict, facts: dict[str, str], fig_root: Path) -> str:
     f = lambda s: sl.tex_text(sl.fill_facts(str(s), facts))  # noqa: E731
     paper = PAPERS[sheet.get("paper", "a4-landscape")][0]
-    t = [(sl.ASSETS / "sheet" / "preamble.tex").read_text(encoding="utf-8").replace("%%PAPER%%", paper)]
+    size = type_size(sheet)
+    pre = (sl.ASSETS / "sheet" / "preamble.tex").read_text(encoding="utf-8")
+    for key, v in {"PAPER": paper, "SIZE": size, "LABEL": round(6.7 * size / 9, 1), "LABELSKIP": round(7.7 * size / 9, 1)}.items():
+        pre = pre.replace(f"%%{key}%%", str(v))
+    t = [pre]
     if sheet.get("macros"):
         t.insert(1, "\n".join(f"\\newcommand{{{k}}}{{{v}}}" for k, v in sheet["macros"].items()) + "\n")
         t[0] = t[0].replace("\\begin{document}\n", "")
@@ -106,7 +118,8 @@ def build_html(sheet: dict, facts: dict[str, str], out: Path, work: Path, fig_ro
     page = ("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Cheat Sheet</title>\n"
             + sl.head_assets("local")
             + f"<style>{(sl.ASSETS / 'sheet' / 'sheet.css').read_text(encoding='utf-8')}\n"
-            f"@page {{ size: {paper}; }} html,body{{margin:0;background:#fff}}</style>\n"
+            f"@page {{ size: {paper}; }} html,body{{margin:0;background:#fff}}"
+            f" .sheet .side {{ zoom: {type_size(sheet) / 9:.3f}; }}</style>\n"
             f"<script>window.STUDY_MACROS = {sheet_macros_js(sheet)}; window.STUDY_KATEX_OUTPUT = \"html\";</script>\n"
             f"</head><body class=\"sheet\">\n{sl.sheet_html(sheet, facts, fig_root)}\n{sl.RENDER_MATH_JS}\n</body></html>\n")
     html_path = work / "sheet.html"

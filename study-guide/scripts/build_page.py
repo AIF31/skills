@@ -88,11 +88,14 @@ def section_html(num: str, title: str, body: str, cards_by_q: dict[str, dict], f
 def copy_assets(page: str, fig_root: Path, out: Path) -> None:
     for src in set(re.findall(r'(?:src|href|poster)="([^"#:]+\.(?:png|jpe?g|svg|webp|gif|mp4|webm|pdf))"', page)):
         rel = unquote(src)
-        if (out / rel).exists():
-            continue
         found = sl.resolve_figure(fig_root, rel)
+        if found and (fig_root / found).resolve().is_relative_to(out.resolve()):
+            found = None  # only a copy inside this output (an earlier build, or cheat-sheet.pdf)
         if not found:
+            if (out / rel).exists():
+                continue
             raise SystemExit(f"asset not found: {rel} (under {fig_root})")
+        # Always copy: a rebuild must replace a figure that changed since the last build.
         dest = out / found
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(fig_root / found, dest)
@@ -145,11 +148,15 @@ def main() -> None:
             raise SystemExit(f"pack.yaml needs `{k}`")
     fig_root = a.figures or a.guide.parent
     facts = sl.fact_table(sl.load_yaml(a.facts)) if a.facts else {}
-    sections = split_sections(a.guide.read_text(encoding="utf-8"))
+    guide_md = a.guide.read_text(encoding="utf-8")
+    sections = split_sections(guide_md)
+    intro_md = re.split(r"^## ", re.sub(r"^# .*\n", "", guide_md, count=1), maxsplit=1, flags=re.M)[0].strip()
     cards = sl.parse_qa_file(a.qa.read_text(encoding="utf-8"))
     by_q = {re.sub(r"<[^>]+>|\s+", " ", sl.md_to_html(c["q"]).removeprefix("<p>").removesuffix("</p>")).strip(): c for c in cards}
 
     guide_html = "\n".join(section_html(n, t, b, by_q, fig_root) for n, t, b in sections)
+    if intro_md:  # the text before the first section (exam rules, topic map) leads the Guide tab
+        guide_html = f'<section class="sec intro">{sl.md_to_html(intro_md)}</section>\n' + guide_html
     toc = "".join(f'<a href="#s{n}"><span class="n">{n}</span>{html.escape(t)}</a>' for n, t, _ in sections)
     opts = "".join(f'<option value="s{n}">{n}. {html.escape(t)}</option>' for n, t, _ in sections)
     stops = run_of_show(sections)
@@ -181,7 +188,11 @@ def main() -> None:
     a.out.mkdir(parents=True, exist_ok=True)
     if a.sheet_pdf:
         shutil.copy(a.sheet_pdf, a.out / "cheat-sheet.pdf")
-        pdf_link = '<p class="sheet-pdf"><a href="cheat-sheet.pdf" download>Download the printable PDF</a></p>'
+        # Artifacts ignore `download`; a single offline file needs it (browsers refuse top-level data: URLs).
+        # A filename other than the href, so single_file's path-to-data-URI swap leaves it alone.
+        attr = f' download="{pack["id"]}-sheet.pdf"' if a.mode == "local" else ""
+        label = "Download the printable PDF" if a.mode == "local" else "Open the printable PDF"
+        pdf_link = f'<p class="sheet-pdf"><a href="cheat-sheet.pdf"{attr}>{label}</a></p>'
 
     data = {"pack": {k: (str(pack[k]) if k == "date" and pack.get(k) else pack.get(k))
                      for k in ("id", "title", "subtitle", "use_case", "date", "minutes")},
@@ -189,6 +200,8 @@ def main() -> None:
     tpl = (sl.ASSETS / "page" / "template.html").read_text(encoding="utf-8")
     if a.mode == "local":
         sl.local_assets(a.out)
+    else:
+        sl.hosted_assets(a.out)
     page = (tpl.replace("%%TITLE%%", html.escape(pack["title"]))
             .replace("%%SUBTITLE%%", html.escape(str(pack.get("subtitle", ""))))
             .replace("%%HEAD%%", sl.head_assets(a.mode))

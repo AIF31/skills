@@ -8,6 +8,7 @@ The reader is a student who will be examined: aloud by a TA or professor in a de
 - Use the source's own vocabulary and the project's or course's glossary terms, spelled as the source spells them. Technical terms stay.
 - Final state is the truth. A project Guide describes the delivered build; a course Guide describes the correct result. Internal decision history (ADR numbers, ticket ids, review rounds) and code line numbers stay out.
 - Course and vault Guides keep light source locators after the claims they support: `(L04 slide 12)`, `(L04 12:30)`, `(HW02 Q3)`. The vault standard requires them; they also let the student check a claim. Project Guides need none; the claims ledger keeps their evidence.
+- Quantitative courses and exams: equations over prose. State a result as a formula with its conditions beside it, not as a paragraph around it; keep words for what the symbols cannot say (when it applies, what goes wrong, which case to pick). Use a table for cases and values. If a sentence only restates the equation next to it, cut it.
 - Numbers carry units and, for projects, their status where it matters ("measured on the board", "from the timing report", "estimated").
 - Where the instructor's notation differs from the standard result, give both and say which is which.
 - No em dashes. Use a comma, a colon, parentheses or a new sentence.

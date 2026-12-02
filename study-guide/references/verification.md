@@ -14,7 +14,7 @@ Status is `measured`, `simulated`, `estimated`, `stated` or `derived`, as in `fa
 
 ## Scripts (all must pass)
 
-- `check_consistency.py --facts facts.yaml guide.md qa-extra.md "Quick QA.md" sheet.yaml`: unknown numbers, wrong counts, incomplete lists.
+- `check_consistency.py --facts facts.yaml guide.md qa-extra.md "Quick QA.md" sheet.yaml`: unknown numbers, lost or added minus signs, wrong counts, incomplete lists. It skips `$math$`, so the ledger covers the numbers there.
 - `check_sheet.py "Cheat Sheet.pdf" --sheet sheet.yaml --facts facts.yaml --log <latex log>`: page count for the sheet's kind, paper, overfull boxes, fill (85 % per side unless the plan approved `sparse`), smallest type, units kept with numbers, boxes present, side order, the study-only label.
 - `prose_guard.py compare guard.json` after any humanizer pass.
 - After changing the skill itself: `smoke_test.sh`.
@@ -23,7 +23,7 @@ Status is `measured`, `simulated`, `estimated`, `stated` or `derived`, as in `fa
 
 - Every PDF page: `pdftoppm -r 80 -png`, then look for clipping, overlaps, missing glyphs, literal TeX, broken tables and figures that are too small to read.
 - Every figure at print size (the `_light` copy at the width it prints) and at phone width (the dark copy in a 390 px wide page screenshot). The layout lint sees only text boxes, so look for labels crossing shapes, arrows or edges.
-- Every animation: sample a frame at the end of each section with `manim-animations/scripts/video_inspection.py`.
+- Every animation: sample a frame at the end of each section (`ffmpeg -ss <seconds> -i clip.mp4 -frames:v 1 frame.png`) and look at it.
 - The study page: phone-width screenshots of each tab in both themes, offline for a local package; see [page.md](page.md) for its acceptance checks.
 
 ## Independent reviewer

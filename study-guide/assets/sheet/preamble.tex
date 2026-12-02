@@ -1,6 +1,6 @@
-% study-guide Cheat Sheet preamble. build_sheet.py fills PAPER and appends the body.
+% study-guide Cheat Sheet preamble. build_sheet.py fills PAPER, SIZE and LABEL and appends the body.
 % Look: Palatino text and math, Helvetica labels, tab-titled boxes, blue titles.
-\documentclass[9pt]{extarticle}
+\documentclass[%%SIZE%%pt]{extarticle}
 \usepackage[%%PAPER%%,margin=0.65cm,top=0.5cm,bottom=0.45cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -41,7 +41,7 @@
   left=5pt, right=5pt, top=1.5pt, bottom=1.5pt, before skip=1pt, after skip=3pt}
 
 \renewcommand{\tabularxcolumn}[1]{m{#1}}
-\newcommand{\labelstyle}{\sffamily\fontsize{6.7}{7.7}\selectfont\color{labelgray}}
+\newcommand{\labelstyle}{\sffamily\fontsize{%%LABEL%%}{%%LABELSKIP%%}\selectfont\color{labelgray}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash\labelstyle}m{#1}}
 \newenvironment{rows}[1][2.25cm]{\renewcommand{\arraystretch}{1.14}\tabularx{\linewidth}{@{}L{#1}@{\hspace{4pt}}>{\raggedright\arraybackslash}X@{}}}{\endtabularx}
 \newcommand{\code}[1]{{\sffamily\bfseries\color{codeblue}#1}}
