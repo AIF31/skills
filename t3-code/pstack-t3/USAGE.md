@@ -18,11 +18,12 @@ The generated bundle is a checked-in snapshot of the installation at `~/.agents/
 
 The live profile is `~/.agents/pstack-models.md`; the copy in `config/` records the approved baseline. Role settings are read by the adapter rather than automatically injected into every T3 conversation.
 
-- General delegated work: GPT-6.1 Sol, medium effort.
-- Bug fixes, performance work, hillclimb, and hardest tasks: Sol, high effort.
+- General delegated work: the newest Codex Sol, high effort.
+- Reading parts: the newest Codex Sol, low effort; `how explorer` uses it too.
+- Minor tests and changes: DeepSeek V4.1 Flash through Mistral Vibe, high effort. Both are chosen by `docs/harness/t3-team.md`.
 - Documentation and explanatory writing: GPT-6.1 Terra, medium effort.
 - Arena, architect, and interrogate: two seats, Sol high and Claude Opus 5.5 high.
-- Ordinary independent reviews: one fresh reviewer, Opus high for GPT-authored work and Sol high for Claude-authored work. Determine the author from artifact provenance, not the coordinator's model.
+- Ordinary independent reviews: one fresh reviewer, Opus high for GPT-authored work and Sol high for Claude-authored work. Risky Mistral-authored work goes to the one that is not leading. Determine the author from artifact provenance, not the coordinator's model.
 - Reasoning adapts to difficulty up to high; ask before exceeding high. Explicit per-role efforts override the general medium-budget/high-reasoning preset.
 - Follow the thread model only when explicitly requested. Report unavailable configured choices and ask for a replacement.
 
@@ -62,6 +63,17 @@ The installer generates `~/.agents/pstack-t3` and keeps managed links in `~/.age
 - `$pstack-poteto-help <question>` explains the T3 integration.
 
 The complete command and playbook list is in `generated/MAPPING.md`. Most launchers are explicit-only and are intentionally absent from automatic model discovery. Mention the launcher with each new task; T3 has no persistent pstack custom mode.
+
+## Team routing
+
+The launchers are explicit-only, so a short pointer in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` starts team routing without a command:
+
+```
+# Team delegation
+In T3 Code, I always allow delegation: this is my standing request. When a coding job has two or more separate parts, or one long minor task, read `~/.agents/pstack-t3/docs/harness/t3-team.md` before you start and follow it. Work alone on quick fixes, when I say "solo", and when another agent gave you the task.
+```
+
+See how each model is doing with `node ~/.agents/pstack-t3/tools/task-log.mjs summary`.
 
 ## Refresh the repository snapshot
 

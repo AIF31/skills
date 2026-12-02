@@ -6,9 +6,9 @@ Adapt pstack 0.15.50 to T3 Code with a configured worker default, documentation 
 
 ```text
 pstack-t3/
-├── adapter/                 # T3 model policy and setup/help templates
+├── adapter/                 # T3 model policy, team routing, worker tools, setup/help templates
 ├── scripts/                 # generator, installer, and upstream sync
-├── test/                    # generator regression tests
+├── test/                    # generator and tool tests
 ├── generated/               # 59 adapted skills, 22 playbooks, 33 launchers
 ├── config/pstack-models.md  # approved personal model profile
 ├── CONFIGURATION.md         # setup decisions
@@ -16,7 +16,7 @@ pstack-t3/
 └── USAGE.md                 # installation, commands, updates, and license
 ```
 
-The worker default is Sol medium; bug fixes, performance work, hillclimb, hard tasks, and panel seats start at high. Documentation uses Terra medium. Independent reviews use Opus high for GPT-authored work and Sol high for Claude-authored work. Reasoning adapts up to high; higher effort requires approval.
+The worker default is the newest Sol at high. Reading goes to Sol at low, and minor tests and changes to DeepSeek through Mistral Vibe, under the rules in `adapter/team.md`. Documentation uses Terra medium. Independent reviews use Opus high for GPT-authored work and Sol high for Claude-authored work. Reasoning adapts up to high; higher effort requires approval.
 
 See [installation and usage](USAGE.md), the [complete skill mapping](generated/MAPPING.md), and the [approved configuration](CONFIGURATION.md). The generated snapshot contains installation-specific absolute paths; rebuild it for another machine or destination.
 
