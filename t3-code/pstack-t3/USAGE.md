@@ -12,11 +12,11 @@ Personal T3 adaptation of pstack 0.15.50 for Codex and Claude. Includes 61 skill
 - `PLAN.md`: the original integration design and its revision history.
 - `REVIEW.md`: Sol-medium findings, resolution, routing scenarios, and validation limits.
 
-The generated bundle is a checked-in snapshot of the installation at `~/.agents/pstack-t3`. Its runtime pointers name that installation on the author's machine, with the home directory written as `~`; the generator writes absolute paths. It is reference material in this repository, not a second installation. Rebuild using the steps below on another machine or when changing paths. Edit templates and the generator rather than generated files.
+The generated bundle is the installation: `~/.agents/pstack-t3` links to it, so every project reads this checkout. Paths inside it start at `~`. Whatever branch the main checkout is on is live, so keep it on `main` and edit in a worktree. Edit templates and the generator rather than generated files.
 
 ## Model policy
 
-The live profile is `~/.agents/pstack-models.md`; the copy in `config/` records the approved baseline. Role settings are read by the adapter rather than automatically injected into every T3 conversation.
+The live profile is `~/.agents/pstack-models.md`, which links to `config/pstack-models.md`. Role settings are read by the adapter rather than automatically injected into every T3 conversation.
 
 - General delegated work: the newest Codex Sol, high effort.
 - Reading parts: the newest Codex Sol, low effort; `how explorer` uses it too.
@@ -35,24 +35,23 @@ Requires Node.js 20 or newer, Git, and T3 with the configured Codex/Claude model
 
 ```sh
 cd t3-code/pstack-t3
-npm run sync
-npm test
 npm run install-skills
+```
+
+This links `~/.agents/pstack-t3`, `~/.agents/pstack-models.md`, and the launchers to this checkout. Run it once per machine, and again when an update adds or removes a launcher. It needs the main checkout, because a worktree is temporary. For every other update, `git pull` is enough. To rebuild the bundle after changing a template or the generator:
+
+```sh
+npm run sync
+npm run build
+npm test
 npm run check
 ```
 
 Synchronization fetches current upstream into the ignored `.upstream/` checkout; it can therefore advance beyond the bundled snapshot. The generator rejects newly unmapped upstream terms. Inspect the generated differences and run tests before installing an upstream update. For exact reconstruction, check out the upstream commit recorded in `generated/SOURCE.json` inside `.upstream/` before building.
 
-To adopt the personal profile when no live profile exists:
-
-```sh
-mkdir -p ~/.agents
-cp -n config/pstack-models.md ~/.agents/pstack-models.md
-```
-
 Use `$pstack-setup-pstack` for intentional changes to an existing profile. The setup skill preserves explicit efforts, review directions, panel counts, and policy comments. Model-rule edits apply when re-read. After installing or changing launcher metadata, use **Restart agent session** in T3.
 
-The installer generates `~/.agents/pstack-t3` and keeps managed links in `~/.agents/skills` and `~/.claude/skills`. It refuses to replace unrelated entries. Override destinations with the generator's `--out`, `--models`, `--agents-skills`, and `--claude-skills` flags.
+The installer replaces an older generated copy or an identical profile with a link, and refuses to replace anything else. Override destinations with the generator's `--out`, `--models`, `--agents-skills`, and `--claude-skills` flags.
 
 ## Use
 
@@ -76,9 +75,9 @@ In T3 Code, work alone by default. When I call a pstack skill for a job, I allow
 
 See how each model is doing with `node ~/.agents/pstack-t3/tools/task-log.mjs summary`.
 
-## Refresh the repository snapshot
+## Change the bundle
 
-After an approved change, rebuild and verify the live installation, then replace `generated/` with that generated tree and copy the approved live model profile into `config/`. Preserve source templates and the provenance file. Never copy `.git`, provider credentials, conversation logs, or the upstream checkout into this package.
+`npm run build` rewrites `generated/` and `SHA256.json`. `$pstack-setup-pstack` edits `config/pstack-models.md` through its link, so commit that change here. Preserve source templates and the provenance file. Never copy `.git`, provider credentials, conversation logs, or the upstream checkout into this package.
 
 ## License
 

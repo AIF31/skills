@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { build, check, link, write } from "../scripts/build.mjs";
+import { build, check, inLinkedWorktree, link, linkInstall, tilde, write } from "../scripts/build.mjs";
 
 function put(root, path, body) {
   mkdirSync(join(root, path, ".."), { recursive: true });
@@ -233,4 +234,61 @@ test("team is added with a manual-only launcher that leads to Team routing", () 
   assert.match(launcher, /^disable-model-invocation: true$/m);
   assert.ok(launcher.includes(`${resolve(paths.out)}/skills/team/SKILL.md`));
   assert.match(body(result, "launchers/pstack-team/agents/openai.yaml"), /^ {2}allow_implicit_invocation: false$/m);
+});
+
+test("paths under the home directory are written from ~ and the username never appears", () => {
+  assert.equal(tilde("/home/me/.agents/x", "/home/me"), "~/.agents/x");
+  assert.equal(tilde("/home/meg/x", "/home/me"), "/home/meg/x");
+  const home = homedir();
+  const result = build({ upstream: fixture(), out: join(home, ".agents/pstack-t3"), models: join(home, ".agents/pstack-models.md") });
+  assert.ok(body(result, "launchers/pstack-alpha/SKILL.md").includes("`~/.agents/pstack-t3/skills/alpha/SKILL.md`"));
+  for (const [path, entry] of result.files) assert.ok(!entry.bytes.includes(`${home}/`), path);
+});
+
+test("install links follow the checkout, replace only our own copy, and refuse anything else", () => {
+  const paths = scratch();
+  const tree = join(paths.dir, "generated");
+  const profile = join(paths.dir, "profile.md");
+  write(build({ upstream: fixture(), ...paths }).files, tree);
+  writeFileSync(profile, "role: one\n");
+  const install = () => linkInstall({ tree, profile, out: paths.out, models: paths.models });
+
+  assert.equal(install().created.length, 2);
+  assert.equal(install().kept.length, 2);
+  writeFileSync(join(tree, "skills/beta/SKILL.md"), "updated\n");
+  assert.equal(readFileSync(join(paths.out, "skills/beta/SKILL.md"), "utf8"), "updated\n");
+
+  rmSync(paths.out);
+  write(build({ upstream: fixture(), ...paths }).files, paths.out);
+  rmSync(paths.models);
+  writeFileSync(paths.models, "role: one\n");
+  assert.equal(install().created.length, 2, "an old generated copy and an identical profile become links");
+  assert.equal(readFileSync(join(tree, "skills/beta/SKILL.md"), "utf8"), "updated\n", "the checkout is untouched");
+
+  rmSync(paths.out);
+  rmSync(paths.models);
+  put(paths.out, "precious.txt", "keep\n");
+  writeFileSync(paths.models, "role: mine\n");
+  assert.deepEqual(install().refused, [paths.out, paths.models]);
+  assert.equal(readFileSync(join(paths.out, "precious.txt"), "utf8"), "keep\n");
+  assert.equal(readFileSync(paths.models, "utf8"), "role: mine\n");
+  assert.equal(readFileSync(profile, "utf8"), "role: one\n");
+
+  rmSync(paths.models);
+  symlinkSync(join(paths.dir, "gone"), paths.models);
+  install();
+  assert.equal(readlinkSync(paths.models), profile, "a broken link is replaced");
+});
+
+test("a temporary Git worktree is recognized, the main checkout is not", () => {
+  const { dir } = scratch();
+  const main = join(dir, "main");
+  const git = (...args) => execFileSync("git", ["-C", main, "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { stdio: "ignore" });
+  mkdirSync(main);
+  git("init");
+  git("commit", "--allow-empty", "-m", "x");
+  git("worktree", "add", join(dir, "wt"));
+  assert.equal(inLinkedWorktree(main), false);
+  assert.equal(inLinkedWorktree(join(dir, "wt")), true);
+  assert.equal(inLinkedWorktree(dir), false);
 });
