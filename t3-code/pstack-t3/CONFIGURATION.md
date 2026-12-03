@@ -13,14 +13,15 @@ Approved in the design interview, including the final high-effort changes. The l
 
 ## Team routing, approved 2026-12-02
 
-- The lead is whichever session the user starts. It splits jobs with two or more separate parts, or one long minor or reading task. "Solo" turns this off.
+- The lead is whichever session the user starts. It splits jobs with two or more separate parts, or one long task that is minor or only reading, and keeps other one-part jobs, also under `$pstack-poteto-mode`. "Solo" turns this off; a quick fix never starts it.
 - Reading parts go to the newest Sol at low, after DeepSeek got both trial reading tasks wrong on its first try.
 - Minor, non-risky tests and small changes go to DeepSeek through Mistral Vibe at high; everything else to the newest Sol at high. DeepSeek gets two tries, then Sol.
 - At most 5 Codex workers and reviewers at once. Mistral has no fixed limit.
 - Workers run on Auto in their own checkout. The lead checks every result; unassigned edits block the merge until accepted with a reason.
-- Risky Mistral work gets a review from the premium family that is not leading.
+- Risky means a plausible mistake could do serious harm; `adapter/team.md` lists the kinds. It covers coding and agent work in general, not one project.
+- Every risky delegated change gets one review, from a different model family than its author. Work the lead does itself needs none.
 - Backups start only after a usage-limit error, follow the table in `adapter/team.md`, and never use paid credits. They continue from the stopped worker's last commit.
-- For a big or risky job the lead suggests `$pstack-discuss` and waits for a yes or no. Seats live in `discuss seats`; more models can join after testing. At most two comment rounds; the user settles what is left and approves the plan.
+- For a job with a risky part, four or more parts, or a choice that is hard to undo, the lead suggests `$pstack-discuss` and waits for a yes or no. Seats live in `discuss seats`; more models can join after testing. At most two comment rounds; the user settles what is left and approves the plan.
 - Each task is recorded in `~/.agents/pstack-task-log.jsonl`, on this computer only, without code, prompts, or personal data.
 
 ## Approved role mapping
@@ -52,7 +53,7 @@ All named models were reported available by T3 capabilities during this intervie
 
 Documentation override: Terra medium for writing/editing docs and explanations, including work otherwise routed to a broader prose role. The generated role schema and model rule include a dedicated `documentation` role.
 
-Independent review override: choose the reviewer from the model family that produced the artifact, rather than the current conversation's family. Sol/GPT and Terra/GPT work go to Opus high; Opus/Claude work goes to Sol high; risky Mistral work goes to the one of those two that is not leading. A new agent performs the review. Ordinary reviews use one reviewer; panel skills use their configured panel.
+Independent review override: choose the reviewer from a different model family than the one that produced the artifact, whatever the current conversation's family. Sol/GPT and Terra/GPT work go to Opus high; Opus/Claude work goes to Sol high; Mistral work goes to the one of those two that is not leading. A new agent performs the review. Ordinary reviews use one reviewer; panel skills use their configured panel.
 
 Arena selects one judge from a different family than the coordinator, in pool order, as required by its judging method. It assesses candidates that can themselves span families. The pool does not request two judges. Swarm worker counts remain task-dependent and governed by the invoked skill.
 

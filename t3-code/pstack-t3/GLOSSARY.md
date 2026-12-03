@@ -28,7 +28,7 @@ A part that answers a question and changes no files.
 A test or small change whose files are known, whose result a command can check, and that is not risky.
 
 **Risky**:
-Touching login, permissions, patient or money data, database changes, or important calculations.
+Able to do serious harm through a plausible mistake. Route in `adapter/team.md` lists the kinds of harm.
 
 **Seat**:
 One model's place in a panel or a discussion.

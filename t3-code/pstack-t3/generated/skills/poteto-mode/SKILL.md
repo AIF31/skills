@@ -87,7 +87,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 Read the T3 adapter's Subagent routing and Model policy before spawning. Read `~/.agents/pstack-models.md` once per session and again after a configuration edit. Resolve the configured role, documentation override, or independent-review direction before choosing a tool. Every brief names the goal, artifact and author model, evidence, permitted writes, and completion check.
 
-When the job has two or more separate parts, or one long minor or reading task, follow [Team routing](~/.agents/pstack-t3/docs/harness/t3-team.md) for who does what.
+In every job, [Team routing](~/.agents/pstack-t3/docs/harness/t3-team.md) decides who does each part. It wins over a playbook step that tells you to delegate writing or investigation, even a mandatory one: do that step yourself for a part you keep. Named panel skills and reviews still run as the playbook says, unless the user says "solo".
 
 The root runs the playbook. Helpers read `~/.agents/pstack-t3/agents/poteto-agent.md` by path; routed skills can name their own prompt files instead. Native helpers must satisfy T3's provider, settings, checkout, and lifetime restrictions. User-chosen settings go through `delegate_task`, with options in `target.options`.
 
