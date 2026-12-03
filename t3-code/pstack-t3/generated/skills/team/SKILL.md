@@ -1,13 +1,11 @@
 ---
 name: team
-description: "Split one job across models: workers do the parts, you check each result. Use for $pstack-team."
+description: "Use Team routing for one job: the lead decides which parts go to workers and checks each result. Use for $pstack-team."
 disable-model-invocation: true
 ---
 
 # Team
 
-The user calls this skill to allow delegation for the job in this message. The permission ends with that job.
+This call allows Team routing for the job given with it. With no job in the message, ask for one; the permission then covers only the job in the direct reply. It ends with that job.
 
-Read [the T3 adapter](~/.agents/pstack-t3/docs/harness/t3-code.md), its Model policy, and `~/.agents/pstack-models.md`. Then follow [Team routing](~/.agents/pstack-t3/docs/harness/t3-team.md) from the start. It decides which parts you keep.
-
-With no job in the message, ask for one.
+Read [the T3 adapter](~/.agents/pstack-t3/docs/harness/t3-code.md), its [T3 Model policy](~/.agents/pstack-t3/docs/harness/t3-code.md#model-policy), and `~/.agents/pstack-models.md`. Then follow [Team routing](~/.agents/pstack-t3/docs/harness/t3-team.md) from the start. It decides which parts you keep.

@@ -30,11 +30,12 @@ Every seat step is a new `delegate_task` with `isolation: "shared"` and this hea
 You are the <model> seat in a planning discussion. Do it yourself and start no subagents.
 From <plan folder>, read only: brief.md, <files for this step>.
 The project is <path>. Read it freely. Your work is read-only, in the project and everywhere else.
+Use synthetic or redacted records, and no secrets, in your reply.
 Reply with the full text of each file for this step, under "## <file name>".
 End with: DONE or BLOCKED.
 ```
 
-Save each text word for word, and check that the saved file starts and ends as the reply does. When the wake cuts the reply off, read it in full with `t3_thread_read`. A seat that returns no text gets one new try, then counts as unavailable.
+Save each text word for word, except what Team routing keeps out of tasks: redact that before you save, and mark where. Check that the saved file starts and ends as the reply does. When the wake cuts the reply off, read it in full with `t3_thread_read`. A seat that returns no text gets one new try, then counts as unavailable.
 
 ## 3. Plans
 
@@ -83,4 +84,4 @@ Change the plan as asked. A change to the approach or the parts goes through the
 
 ## 7. After the yes
 
-Add the approval date and the user's answers to `plan.md`. If HEAD moved since the brief, say what changed; when a file or rule the plan uses changed, ask whether the plan still holds. Then do the parts the plan gives you, and follow Team routing from Brief for the rest, with the task list as the split. When the work shows an approved decision is wrong, stop and ask before departing from it.
+Add the approval date and the user's answers to `plan.md`. If HEAD moved since the brief, say what changed; when a file or rule the plan uses changed, ask whether the plan still holds. Then work through the task list, each task after the ones it needs. Do the tasks the plan gives you, and follow Team routing from Brief for the ones it gives to workers. When the work shows an approved decision is wrong, stop and ask before departing from it.

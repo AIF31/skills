@@ -57,7 +57,7 @@ The installer generates `~/.agents/pstack-t3` and keeps managed links in `~/.age
 ## Use
 
 - `$pstack-poteto-mode <goal and completion check>` selects a rigorous playbook.
-- `$pstack-team <job>` splits one job across models and checks every result.
+- `$pstack-team <job>` uses Team routing for one job: the lead decides which parts go to workers and checks each result.
 - `$pstack-how <question>` inspects code and explains it.
 - `$pstack-reframe <description>` teaches the expert terms for what you are building and rewrites your description with them.
 - `$pstack-interrogate <diff or commit>` runs the configured review panel.
@@ -71,7 +71,7 @@ Team routing starts only when you call a skill that uses it: `$pstack-team`, `$p
 
 ```
 # Team delegation
-In T3 Code, work alone by default. Delegate when I call `$pstack-team` or another pstack skill that starts agents, or when I ask for an agent. Calling it allows delegation for that job only. When another agent gave you the task, work alone.
+In T3 Code, work alone by default. When I call a pstack skill for a job, I allow only the delegation that skill calls for, on that job only. Honor "solo". When another agent gave you the task, work alone.
 ```
 
 See how each model is doing with `node ~/.agents/pstack-t3/tools/task-log.mjs summary`.

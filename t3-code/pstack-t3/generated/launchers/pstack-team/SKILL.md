@@ -1,6 +1,6 @@
 ---
 name: pstack-team
-description: "Split one job across models: workers do the parts, you check each result. Use for $pstack-team."
+description: "Use Team routing for one job: the lead decides which parts go to workers and checks each result. Use for $pstack-team."
 disable-model-invocation: true
 ---
 

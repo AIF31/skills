@@ -227,6 +227,10 @@ test("team is added with a manual-only launcher that leads to Team routing", () 
   const skill = body(result, "skills/team/SKILL.md");
   assert.doesNotMatch(skill, /\{\{/);
   assert.ok(skill.includes(`${resolve(paths.out)}/docs/harness/t3-team.md`));
-  assert.match(body(result, "launchers/pstack-team/SKILL.md"), /^disable-model-invocation: true$/m);
-  assert.ok(result.files.has("launchers/pstack-team/agents/openai.yaml"));
+  assert.ok(skill.includes(`${resolve(paths.out)}/docs/harness/t3-code.md#model-policy`));
+  assert.ok(skill.includes(resolve(paths.models)));
+  const launcher = body(result, "launchers/pstack-team/SKILL.md");
+  assert.match(launcher, /^disable-model-invocation: true$/m);
+  assert.ok(launcher.includes(`${resolve(paths.out)}/skills/team/SKILL.md`));
+  assert.match(body(result, "launchers/pstack-team/agents/openai.yaml"), /^ {2}allow_implicit_invocation: false$/m);
 });
