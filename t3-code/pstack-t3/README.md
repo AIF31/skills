@@ -18,7 +18,7 @@ pstack-t3/
 
 The worker default is the newest Sol at high. Reading goes to Sol at low, and minor tests and changes to DeepSeek through Mistral Vibe, under the rules in `adapter/team.md`. Documentation uses Terra medium. Independent reviews use Opus high for GPT-authored work and Sol high for Claude-authored work. Reasoning adapts up to high; higher effort requires approval.
 
-See [installation and usage](USAGE.md), the [complete skill mapping](generated/MAPPING.md), and the [approved configuration](CONFIGURATION.md). The generated snapshot contains installation-specific absolute paths; rebuild it for another machine or destination.
+See [installation and usage](USAGE.md), the [complete skill mapping](generated/MAPPING.md), and the [approved configuration](CONFIGURATION.md). `npm run install-skills` links the generated bundle into place, so `git pull` updates every project.
 
 ## Evidence
 
