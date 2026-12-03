@@ -6,7 +6,7 @@
   "scripts": {
     "sync": "sh scripts/sync-upstream.sh",
     "build": "node scripts/build.mjs --upstream .upstream",
-    "install-skills": "node scripts/build.mjs --upstream .upstream --link",
+    "install-skills": "node scripts/build.mjs --link",
     "check": "node scripts/build.mjs --upstream .upstream --check",
     "test": "PSTACK_UPSTREAM=.upstream node --test test/*.test.mjs"
   },
