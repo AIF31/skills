@@ -8,11 +8,11 @@ Do the work yourself, with no workers and no discussion offer, when the user say
 
 Suggest `$pstack-discuss` once, before you split, when the job has a risky part, has four or more parts, or rests on a choice that is hard to undo. Give the reason and the cost, up to seven runs per extra seat, in one line and wait for a yes or no. On yes, read and follow `{{PSTACK}}/skills/discuss/SKILL.md`. Skip the suggestion when the user already has an approved plan.
 
-Keep a job with one part yourself, unless it is a long minor or reading task or the approved plan gives it to a worker. Run its checks and report; skip Brief, Check, and Record.
+Keep a job with one part yourself, unless it is one long task that is minor or only reading, or the approved plan gives it to a worker. For every part you do yourself, run its checks and report; skip Brief, Check, and Record.
 
-Split a job with two or more separate parts, or one long minor or reading task. Give each part: a goal, the exact files it may write, what it needs first, and a check command with its expected result.
+Split a job with two or more separate parts, or one long task that is minor or only reading. Give each part: a goal, the exact files it may write, what it needs first, and a check command with its expected result.
 
-Parts that share a file or need another part's result run in order. Everything else runs at the same time, across both models. Commit before you delegate writing work: a worker's checkout starts from your last commit. A reading part needs no new commit. If a reader's checkout can't show the files it needs, read them yourself.
+Parts that share a file or need another part's result run in order. Everything else runs at the same time, across both models. Commit before you delegate writing work: a worker's checkout starts from your last commit. A reading part needs no new commit.
 
 ## 2. Route
 
@@ -45,7 +45,7 @@ Leave personal, health, and confidential financial records, and all secrets, out
 
 ## 3. Brief
 
-Before the first brief that may write, check that your project's root folder is itself a Git repository. Anywhere else, such as a home folder holding several repositories, `isolation: "worktree"` can give the worker links to the real files instead of its own copy. Then stop and ask the user to start the thread in the repository's own project, or do the work yourself.
+Before the first brief, check that your project's root folder is itself a Git repository with a commit. Anywhere else, such as a home folder holding several repositories, `isolation: "worktree"` can give the worker links to the real files instead of its own copy. Then do reading parts yourself, and for writing parts stop and ask the user to start the thread in the repository's own project, or do the work yourself. Also read yourself when a worker's checkout would not show the files the part needs.
 
 Every worker is `delegate_task` with `isolation: "worktree"`, `target` from the role, and its effort under the option ID the model lists (`thinking` for Mistral Vibe). Leave `runtimeMode` unset. Run `git rev-parse HEAD` for every brief and use that SHA as the base: taking a finished commit moves where the next worker starts.
 
@@ -71,7 +71,7 @@ For each result, in this order:
 
 1. Run `node {{PSTACK}}/tools/scope-check.mjs --base <sha> --head <sha> --worktree <worker checkout> --allow <glob> ...`, or `--read-only` for a report-only task, with the checkout's HEAD as `--head` when the worker made no commit. `git worktree list` shows the checkout; `--worktree` also checks files the worker left uncommitted. Exit 1 blocks the merge. Either send the work back or accept the extra files with a written reason.
 2. Read the whole diff, and run the check command yourself so that it really runs again: skip the build tool's saved results (Gradle: `--rerun --no-build-cache`). For a report, count the items against your own list.
-3. If the diff is risky, get one independent review under Model policy, by the author's family.
+3. If the diff is risky, get exactly one review from a fresh agent of a different model family than its author, chosen under Model policy.
 4. Take the commit, if there is one, per Moving commits, then run the project's checks on the combined result. A test that fails once and then passes is reported, with whether it also fails on the base.
 
 A result is wrong when its check fails, it states something false, or it needs more work than one small edit or one missing item from you. A wrong result gets one more try: a new `delegate_task` with your findings. If that is wrong too, give the part to `worker default`.
@@ -97,7 +97,7 @@ Start a backup only after a real usage-limit error. Tell the user each time in o
 | Who ran out | Backup |
 | --- | --- |
 | Mistral | Newest Sol at medium, then stop and ask |
-| Codex, a medium or reading part | `minor worker`, then Opus high reviews every result |
+| Codex, a medium or reading part | `minor worker`, then Opus high reviews every result. For a risky diff, that is the review Check asks for |
 | Codex, a hard or risky part | Opus high, then stop and ask |
 | A reviewer | Wait or ask; every required review still happens |
 | You, the lead | Stop. The user continues on the other provider |
