@@ -1,6 +1,6 @@
 # pstack for T3 Code
 
-Personal T3 adaptation of pstack 0.15.50 for Codex and Claude. Includes 60 skills (59 from pstack, plus `discuss`), 22 router playbooks, and 34 user-facing `pstack-*` launchers. Upstream engineering methods are preserved; T3 owns agent routing, worktrees, completion wakes, and PR watches.
+Personal T3 adaptation of pstack 0.15.50 for Codex and Claude. Includes 61 skills (59 from pstack, plus `discuss` and `team`), 22 router playbooks, and 35 user-facing `pstack-*` launchers. Upstream engineering methods are preserved; T3 owns agent routing, worktrees, completion wakes, and PR watches.
 
 ## Contents
 
@@ -56,6 +56,7 @@ The installer replaces an older generated copy or an identical profile with a li
 ## Use
 
 - `$pstack-poteto-mode <goal and completion check>` selects a rigorous playbook.
+- `$pstack-team <job>` uses Team routing for one job: the lead decides which parts go to workers and checks each result.
 - `$pstack-how <question>` inspects code and explains it.
 - `$pstack-reframe <description>` teaches the expert terms for what you are building and rewrites your description with them.
 - `$pstack-interrogate <diff or commit>` runs the configured review panel.
@@ -65,11 +66,11 @@ The complete command and playbook list is in `generated/MAPPING.md`. Most launch
 
 ## Team routing
 
-The launchers are explicit-only, so a short pointer in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` starts team routing without a command:
+Team routing starts only when you call a skill that uses it: `$pstack-team`, `$pstack-poteto-mode`, or an approved `$pstack-discuss` plan. This paragraph in `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` keeps it that way:
 
 ```
 # Team delegation
-In T3 Code, I always allow delegation: this is my standing request. Read `~/.agents/pstack-t3/docs/harness/t3-team.md` before you start, and follow it, when a job has two or more separate parts, is one long task that is minor or only reading, rests on a choice that is hard to undo, or is risky: a mistake could harm access, data, compatibility, running systems, agent actions, or important results. Work alone on quick fixes, when I say "solo", and when another agent gave you the task.
+In T3 Code, work alone by default. When I call a pstack skill for a job, I allow only the delegation that skill calls for, on that job only. Honor "solo". When another agent gave you the task, work alone.
 ```
 
 See how each model is doing with `node ~/.agents/pstack-t3/tools/task-log.mjs summary`.

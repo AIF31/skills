@@ -9,7 +9,7 @@ pstack-t3/
 ├── adapter/                 # T3 model policy, team routing, worker tools, setup/help templates
 ├── scripts/                 # generator, installer, and upstream sync
 ├── test/                    # generator and tool tests
-├── generated/               # 60 skills (59 from pstack), 22 playbooks, 34 launchers
+├── generated/               # 61 skills (59 from pstack), 22 playbooks, 35 launchers
 ├── config/pstack-models.md  # approved personal model profile
 ├── CONFIGURATION.md         # setup decisions
 ├── REVIEW.md                # Sol-medium findings and resolution

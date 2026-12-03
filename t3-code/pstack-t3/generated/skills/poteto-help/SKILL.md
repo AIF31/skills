@@ -22,6 +22,7 @@ Use `$pstack-poteto-mode <goal and completion check>` for a rigorous run. Mentio
 - `$pstack-why`: investigate why it is shaped that way.
 - `$pstack-arena`: generate and judge competing candidates.
 - `$pstack-architect`: compare designs and implement the selected design; add "with checkpoint" for a design pause.
+- `$pstack-team`: use Team routing for one job; the lead decides which parts go to workers and checks each result.
 - `$pstack-discuss`: plan a big or risky job with several models and approve the plan before any work.
 - `$pstack-interrogate`: review a diff with the configured panel.
 - `$pstack-swarm`: run checks or workers over separate slices.

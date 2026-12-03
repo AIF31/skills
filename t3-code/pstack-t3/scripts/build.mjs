@@ -86,9 +86,9 @@ const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // A Cursor model slug in backticks, such as `claude-opus-5-5-xhigh-fast`.
 const MODEL_SLUG = /`(?:claude|gemini|grok|gpt)-[a-z0-9][a-z0-9.-]*`/;
 // Skills whose spawn instructions must route through the T3 Model policy.
-const POLICY_SKILLS = ["how", "why", "reflect", "architect", "arena", "swarm", "discuss"];
+const POLICY_SKILLS = ["how", "why", "reflect", "architect", "arena", "swarm", "discuss", "team"];
 // Skills this package adds. Upstream ships none of them; their whole source is the template.
-const ADDED = ["discuss"];
+const ADDED = ["discuss", "team"];
 
 // Skills in the README's table that get no launcher, with the reason. They stay readable in the tree.
 const UNEXPOSED = {
@@ -108,6 +108,7 @@ const NOTES = {
   reflect: "Transcript and skill paths map per the adapter's Paths section.",
   "show-me-your-work": "Trail paths map per the adapter's Paths section.",
   discuss: "Added by pstack-t3, not part of upstream pstack. Plans stay in `~/.agents/plans/`.",
+  team: "Added by pstack-t3, not part of upstream pstack. Starts Team routing for one job.",
   "create-verification-skill": "Writes project skills to `.agents/skills/` with a `.claude/skills/` symlink.",
 };
 

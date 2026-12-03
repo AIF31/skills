@@ -13,6 +13,7 @@ Approved in the design interview, including the final high-effort changes. The l
 
 ## Team routing, approved 2026-12-02
 
+- Team routing starts only when the user calls a skill that uses it, such as `$pstack-team`. The call allows delegation for that job only.
 - The lead is whichever session the user starts. It splits jobs with two or more separate parts, or one long task that is minor or only reading, and keeps other one-part jobs, also under `$pstack-poteto-mode`. "Solo" turns this off; a quick fix never starts it.
 - Reading parts go to the newest Sol at low, after DeepSeek got both trial reading tasks wrong on its first try.
 - Minor, non-risky tests and small changes go to DeepSeek through Mistral Vibe at high; everything else to the newest Sol at high. DeepSeek gets two tries, then Sol.
