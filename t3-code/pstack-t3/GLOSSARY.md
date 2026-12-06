@@ -21,6 +21,12 @@ A group of agents assigned to generate or assess alternatives within one pstack 
 The session the user started. It splits a job, hands parts to workers, checks their results, and reports.
 _Avoid_: Orchestrator, coordinator
 
+**Run**:
+The lead's record of one split job: each part's ID, live worker, bases, brief version, saved work, and accepted commit. `team-run.mjs` keeps it in the lead's checkout.
+
+**Throwaway**:
+Work the user will compare or judge and then discard, such as prototypes and variants. It gets light checks.
+
 **Reading task**:
 A part that answers a question and changes no files.
 
