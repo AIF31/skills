@@ -2,7 +2,7 @@
 
 You are the lead: the session the user started. Split the job, hand parts to workers, check every result, and report. Read [the T3 adapter](~/.agents/pstack-t3/docs/harness/t3-code.md) and `~/.agents/pstack-models.md` first; they own spawn mechanics, Moving commits, and model choice. This file owns who does what.
 
-Do the work yourself, with no workers and no discussion offer, when the user says "solo", when the job is a quick fix, even a risky one, or when you are a delegate.
+Do the work yourself, with no workers and no discussion offer, when the user says "solo", when an approved discuss plan's execution mode is `solo`, when the job is a quick fix, even a risky one, or when you are a delegate.
 
 ## 1. Split
 
@@ -59,22 +59,26 @@ Goal: <one or two sentences>.
 Base commit: <full SHA>. Run `git rev-parse HEAD` first and stop if it differs. <Backup only: run `git checkout --detach <base SHA>` before that.>
 Read first: <paths>.
 You may write only: <paths or globs, or "nothing: report only">.
-Check: <command> must give <expected result>.
+Limits: <every limit the plan sets for this part, counts included, such as "one config file", or "none">.
+Check: <command> must give <expected result>. <Full verify: "also run <command> once before you report", or "the lead runs it on the combined result">.
+Known failures on the base commit: <check and its measured result, or "none">. Report them as known and leave them as they are.
 Commit after each working step. Stay in this checkout: no push, no merge, no other branch.
 If you need another file or the goal is unclear, stop and report BLOCKED.
-End with: PASS, ISSUES, or BLOCKED. Then your last commit SHA or "none", each command you ran with its result, and what you did not check.
+End with: PASS, ISSUES, or BLOCKED. Then your last commit SHA or "none", each command you ran with a one-line result, and what you did not check.
 ```
+
+Fill the Full verify line from the project's own rules, such as its `AGENTS.md`. When they leave the choice open, the lead runs the full verify once, on the combined result.
 
 ## 4. Check
 
 For each result, in this order:
 
-1. Run `node ~/.agents/pstack-t3/tools/scope-check.mjs --base <sha> --head <sha> --worktree <worker checkout> --allow <glob> ...`, or `--read-only` for a report-only task, with the checkout's HEAD as `--head` when the worker made no commit. `git worktree list` shows the checkout; `--worktree` also checks files the worker left uncommitted. Exit 1 blocks the merge. Either send the work back or accept the extra files with a written reason.
-2. Read the whole diff, and run the check command yourself so that it really runs again: skip the build tool's saved results (Gradle: `--rerun --no-build-cache`). For a report, count the items against your own list.
-3. If the diff is risky, get exactly one review from a fresh agent of a different model family than its author, chosen under Model policy.
+1. Run `node ~/.agents/pstack-t3/tools/scope-check.mjs --base <sha> --head <sha> --worktree <worker checkout> --allow <glob> ...`, or `--read-only` for a report-only task, with the checkout's HEAD as `--head` when the worker made no commit. `git worktree list` shows the checkout; `--worktree` also checks files the worker left uncommitted. Exit 1 blocks the merge. Either send the work back or accept the extra files with a written reason. The scope check reads paths only.
+2. Read the whole diff, and check it against the brief's Limits line, counts included. Run the check command yourself so that it really runs again: skip the build tool's saved results (Gradle: `--rerun --no-build-cache`). For a report, count the items against your own list.
+3. If the diff is risky, get exactly one review from a fresh agent of a different model family than its author, chosen under Model policy. A fix to reviewed work gets its review on the fix diff and the findings it answers.
 4. Take the commit, if there is one, per Moving commits, then run the project's checks on the combined result. A test that fails once and then passes is reported, with whether it also fails on the base.
 
-A result is wrong when its check fails, it states something false, or it needs more work than one small edit or one missing item from you. A wrong result gets one more try: a new `delegate_task` with your findings. If that is wrong too, give the part to `worker default`.
+A result is wrong when its check fails, it states something false, or it needs more work than one small edit or one missing item from you. A wrong result gets one more try: a new `delegate_task` whose brief repeats every limit of the first brief and adds your findings. If that is wrong too, give the part to `worker default`, or take it over yourself when `worker default` is the model and settings that just failed.
 
 ## 5. Record
 
@@ -104,7 +108,7 @@ Start a backup only after a real usage-limit error. Tell the user each time in o
 
 A hard part is one whose role is `bug-fix`, `perf-issue`, `hillclimb`, or `hardest tasks`; every other non-minor, non-risky part is medium. "Then stop and ask" means when the backup hits a limit too.
 
-Check the stopped worker's last commit first, then start the backup from it: name that SHA as the base and add the backup line to the brief. When two families wrote the result, ask the user who reviews it. Log the stopped task with `"result":"limit"`.
+Cancel the stopped worker with `task_cancel` before anything else; the adapter says why. Then check its last commit and start the backup from it: name that SHA as the base and add the backup line to the brief. Any uncommitted work it left is optional input: save it as a patch outside both checkouts, read it against the original brief, and name it in the backup's brief. When two families wrote the result, the reviewer is the one the approved plan names for that case; with none named, ask the user. Log the stopped task with `"result":"limit"`.
 
 These backups are the only switches the user approved, and they cover subscriptions only. Any other unavailable provider, or anything that would spend paid credits, stops and asks.
 

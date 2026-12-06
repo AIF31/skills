@@ -41,7 +41,7 @@ T3 rules for `delegate_task`. They repeat T3's own instructions because pstack s
 - Never poll. After an async spawn, follow the result's `next`, then do other work or end your turn. T3 wakes you when the child finishes. Read the result with `task_status` only after the wake.
 - `workState: "result_available"` means a report exists, not that the work is correct. `waiting_for_children` is not done. Verify the report per the playbook.
 - Set `clientRequestId` to `pstack-<slug>-<role>-<n>-r<round>`. Reuse it only to retry the same spawn. A new round gets a new id.
-- Stop a delegate you replace or no longer need with `task_cancel`.
+- Stop a delegate you replace or no longer need with `task_cancel`. A delegate stopped by a usage limit can resume on its own when the limit resets, even after T3 reports it as failed.
 - Never make a child's checkout in the shell or in the brief. Never use `t3_thread_launch` or `create_threads` for a pstack subagent, because they make top-level threads.
 - A named provider or model that is unavailable is an error to report. It is not a reason to switch. The one exception is the usage-limit table in [Team routing]({{PSTACK}}/docs/harness/t3-team.md), which the user approved.
 - `runtimeMode` stays unset unless the user asks for a supervised child. Narrow modes pause for human approval. They do not make a child read-only.
@@ -58,10 +58,10 @@ Goal: <the user's goal, restated>.
 Base commit: <full SHA>. Branch: <name, or none>.
 You may write: <paths>. You must not: <actions>.
 Done means: <command and its expected output, or the artifact>.
-End with: Status PASS, ISSUES, or BLOCKED. Then the source commit, your commit SHA and branch or none, each command you ran with its output, and the gaps.
+End with: Status PASS, ISSUES, or BLOCKED. Then the source commit, your commit SHA and branch or none, each command you ran with a one-line result, and the gaps.
 ```
 
-For a spawn whose pstack skill sets its own subagent type (`how`, `why`, `interrogate`, `swarm`, `reflect`), replace the `poteto-agent.md` path with that skill's prompt file or `SKILL.md`. A read-only spawn says "Do not edit files" in place of the write line.
+For a spawn whose pstack skill sets its own subagent type (`how`, `why`, `interrogate`, `swarm`, `reflect`), replace the `poteto-agent.md` path with that skill's prompt file or `SKILL.md`. A read-only spawn says "Do not edit files" in place of the write line. `discuss` seat and plan-check briefs use that skill's own headers in place of this one.
 
 ## Subagent fields
 
@@ -96,7 +96,7 @@ Read `{{MODELS}}` immediately after this adapter, once per session and again aft
 Resolve every spawn in this order:
 
 1. An explicit user model instruction wins. "Follow this thread's model" means inherit the actual parent provider, model, and options. This affects the requested work; the main conversation keeps its selected model. Preserve review independence: a request to inherit a reviewer from the author's family needs clarification.
-2. For an independent review, select `review of GPT work`, `review of Claude work`, or `review of Mistral work` from the artifact author's recorded family. Terra and Sol are GPT; Opus is Claude; anything run through Mistral Vibe, including DeepSeek, is Mistral. `review of Mistral work` lists two entries: take the one whose family is not the lead's. Use a fresh agent that did not produce the artifact. Pass author provenance in the brief. If authorship is mixed or unknown, report that and ask for a reviewer choice when the saved rule cannot resolve it. Ordinary reviews use one reviewer. Named panel skills use their full configured list instead; make clear which seats are from the author's family.
+2. For an independent review, select `review of GPT work`, `review of Claude work`, or `review of Mistral work` from the artifact author's recorded family. Terra and Sol are GPT; Opus is Claude; anything run through Mistral Vibe, including DeepSeek, is Mistral. `review of Mistral work` lists two entries: take the one whose family is not the lead's. Use a fresh agent that did not produce the artifact. Pass author provenance in the brief. If authorship is mixed or unknown, use the reviewer an approved plan names for that case; otherwise report it and ask for a reviewer choice when the saved rule cannot resolve it. Ordinary reviews use one reviewer. Named panel skills use their full configured list instead; make clear which seats are from the author's family.
 3. Documentation and explanatory writing select `documentation`. Code edits, diagnostic investigation, and design decisions retain their task roles even if their output contains prose.
 4. Otherwise use the task's exact role line. A missing role uses `worker default`; a missing file/default uses `inherit-parent`. Panel roles without saved lists need a user choice before cross-provider fan-out; do not invent seats.
 
