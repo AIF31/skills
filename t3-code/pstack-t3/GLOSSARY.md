@@ -37,6 +37,15 @@ One model's place in a panel or a discussion.
 Seats that each plan the same job, then comment and reply, before the user approves one plan.
 _Avoid_: Council, debate
 
+**Use**:
+What a discussed job's result is for: `throwaway` (built to compare, demo, or decide, then discarded or rebuilt), `internal`, or `shipped`. It sets how much checking and delegation the job earns.
+
+**Ledger**:
+The table at the top of a discussed plan: one row per distinct decision, limit, check, risk, and question, each with a stable ID, the seats that raised it, and its status.
+
+**Execution mode**:
+How an approved discussed plan is built: `solo`, where the lead does every task, or `team`, where Team routing splits it.
+
 **Backup**:
 The approved model that continues a part after a usage-limit error stopped its worker.
 _Avoid_: Fallback
