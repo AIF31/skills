@@ -23,6 +23,8 @@ Approved in the design interview, including the final high-effort changes. The l
 - Backups start only after a usage-limit error, follow the table in `adapter/team.md`, and never use paid credits. They continue from the stopped worker's last commit.
 - For a job with a risky part, four or more parts, or a choice that is hard to undo, the lead suggests `$pstack-discuss` and waits for a yes or no. Seats live in `discuss seats`; more models can join after testing. At most two comment rounds; the user settles what is left and approves the plan.
 - Each task is recorded in `~/.agents/pstack-task-log.jsonl`, on this computer only, without code, prompts, or personal data.
+- The lead records each split job in its checkout's Git folder with `team-run.mjs`: one live worker per part, a usage-limited worker cancelled before its backup, and acceptance only after its own passing check. Checks that depend on time or drive a device run under `flock`.
+- Throwaway work, such as prototypes and variants to compare, gets light checks and no discussion.
 
 ## Approved role mapping
 
@@ -60,6 +62,6 @@ Arena selects one judge from a different family than the coordinator, in pool or
 ## Implementation
 
 - Two seats for arena, architect, interrogate, and discuss; one reviewer for ordinary reviews.
-- Team routing (`adapter/team.md`) and its two tools (`adapter/tools/`) are generated with the adapter.
+- Team routing (`adapter/team.md`) and its three tools (`adapter/tools/`) are generated with the adapter.
 - Generator-owned T3 setup/help templates and routing instructions preserve these choices across rebuilds.
 - Upstream Cursor source remains unchanged. Operational model instructions are adapted; legacy mechanics and background guide pages are interpreted through the T3 adapter.

@@ -14,7 +14,7 @@ Until the user approves the plan, the only writes are yours, in the plan folder.
 
 Make `~/.agents/plans/<YYYY-MM-DD>-<slug>/` with mode 700. It stays on this computer, out of commits and pull requests.
 
-Write `brief.md` there: the goal, the user's words verbatim, decisions already made, limits, what counts as done, paths to read, the project path, and its HEAD. Word each limit so a model can check it and read it only one way: "one line per task" must say whether it means the file or the count. Leave out what Team routing keeps out of tasks, even from the user's words, and mark where you did. Ask the user first when the goal or done is unclear.
+Write `brief.md` there: the goal, the user's words verbatim, decisions already made, limits, what counts as done, how long the result must last (throwaway, internal, or shipped, as Team routing's Split defines them), paths to read, the project path, and its HEAD. Word each limit so a model can check it and read it only one way: "one line per task" must say whether it means the file or the count. Leave out what Team routing keeps out of tasks, even from the user's words, and mark where you did. Ask the user first when the goal or done is unclear.
 
 Record `git status --porcelain` and HEAD of the project. Compare them after every step below. If either changed, stop and tell the user.
 

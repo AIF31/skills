@@ -43,6 +43,8 @@ Child agents receive an explicit brief with the goal, inputs, permitted writes, 
 - A run claims success from a build alone: ask for the actual behavior check and evidence.
 - A requested model is unavailable: report it and ask for a replacement; retain the saved choice. After a usage-limit error, the approved backups are in [Team routing](~/.agents/pstack-t3/docs/harness/t3-team.md).
 - How good is each model's work: run `node ~/.agents/pstack-t3/tools/task-log.mjs summary`.
+- Where a split job stands, or which worker owns a part: run `node ~/.agents/pstack-t3/tools/team-run.mjs show` in the lead's checkout.
+- Two workers built the same part: the first was stopped by a usage limit and resumed. Cancel it with `task_cancel` before its backup starts, then save its work with `team-run.mjs end <part> limit --cancelled --worktree <its checkout>`, or `--no-checkout` if it never got one; `dispatch` refuses the backup until then.
 
 Cursor Automations and built-in custom modes are not installed by this integration. A requested scheduled task uses T3 scheduling. Existing Bugbot comments can be reviewed through the forge; starting a missing Cursor feature is skipped with a clear reason. The project driver, CLI, or test harness verifies behavior; browser preview tools require a browser-work request.
 

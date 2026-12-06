@@ -37,18 +37,18 @@ pstack spawns every subagent with `Task`. T3 Code has two paths. Pick one per sp
 T3 rules for `delegate_task`. They repeat T3's own instructions because pstack steps pull the other way.
 
 - Call `orchestrator_capabilities` once per thread, before the first `delegate_task`. Use only providers, models, and option values it lists.
-- The child receives only `task`. It gets no parent history and no skill. Start every brief with the delegate header below.
-- Never poll. After an async spawn, follow the result's `next`, then do other work or end your turn. T3 wakes you when the child finishes. Read the result with `task_status` only after the wake.
+- The child receives only `task`. It gets no parent history and no skill. Start every brief with the delegate header below, except a Team routing `minor worker` brief, which replaces it.
+- Never poll. After an async spawn, follow the result's `next`, then do other work or end your turn. T3 wakes you when the child finishes. Read the result with `task_status` only after the wake, or once for each live child when a new session takes over a team run.
 - `workState: "result_available"` means a report exists, not that the work is correct. `waiting_for_children` is not done. Verify the report per the playbook.
-- Set `clientRequestId` to `pstack-<slug>-<role>-<n>-r<round>`. Reuse it only to retry the same spawn. A new round gets a new id.
-- Stop a delegate you replace or no longer need with `task_cancel`.
+- Set `clientRequestId` to `pstack-<slug>-<role>-<n>-r<round>`; under Team routing, use the one `team-run.mjs dispatch` prints. Reuse it only to retry the same spawn. A new round gets a new id.
+- Stop a delegate you replace or no longer need with `task_cancel`. That includes one stopped by a usage limit: T3 can resume it by itself when the limit resets.
 - Never make a child's checkout in the shell or in the brief. Never use `t3_thread_launch` or `create_threads` for a pstack subagent, because they make top-level threads.
 - A named provider or model that is unavailable is an error to report. It is not a reason to switch. The one exception is the usage-limit table in [Team routing](~/.agents/pstack-t3/docs/harness/t3-team.md), which the user approved.
 - `runtimeMode` stays unset unless the user asks for a supervised child. Narrow modes pause for human approval. They do not make a child read-only.
 
 ### Delegate header
 
-Start every brief, native or delegated, with these lines, then the pstack brief:
+Start every brief, native or delegated, with these lines, then the pstack brief. The one exception is the `minor worker` brief in Team routing, which replaces them:
 
 ```
 You are a pstack delegate running under T3 Code.
