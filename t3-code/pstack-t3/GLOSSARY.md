@@ -41,7 +41,7 @@ _Avoid_: Council, debate
 What a discussed job's result is for: `throwaway` (built to compare, demo, or decide, then discarded or rebuilt), `internal`, or `shipped`. It sets how much checking and delegation the job earns.
 
 **Ledger**:
-The table at the top of a discussed plan: one row per decision, limit, check, risk, and question from every seat's final plan, each with an ID, its source, and its status.
+The table at the top of a discussed plan: one row per distinct decision, limit, check, risk, and question, each with a stable ID, the seats that raised it, and its status.
 
 **Execution mode**:
 How an approved discussed plan is built: `solo`, where the lead does every task, or `team`, where Team routing splits it.
