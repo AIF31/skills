@@ -18,20 +18,29 @@ The generated bundle is the installation: `~/.agents/pstack-t3` links to it, so 
 
 The live profile is `~/.agents/pstack-models.md`, which links to `config/pstack-models.md`. Role settings are read by the adapter rather than automatically injected into every T3 conversation.
 
-- General delegated work: the newest Codex Sol, high effort.
-- Reading parts: the newest Codex Sol, low effort; `how explorer` uses it too.
-- Minor tests and changes: DeepSeek V4.1 Flash through Mistral Vibe, high effort. Both are chosen by `docs/harness/t3-team.md`.
-- Documentation and explanatory writing: GPT-6.1 Terra, medium effort.
-- Arena, architect, interrogate, and discuss: two seats, Sol high and Claude Opus 5.5 high.
-- Ordinary independent reviews: one fresh reviewer, Opus high for GPT-authored work and Sol high for Claude-authored work. Mistral-authored work goes to the one that is not leading. Every risky delegated change gets such a review. Determine the author from artifact provenance, not the coordinator's model.
+Models have short names, defined once at the top of the profile:
+
+| Name | Now | To move to a new model |
+| --- | --- | --- |
+| `gpt`, `gpt-docs`, `claude` | Newest Codex Sol, newest Terra, newest Claude Opus | Nothing for a new version. For a renamed or different line, change the word after `newest-` |
+| `gemini`, `mistral` | Exact model IDs | Change that one line |
+
+Or ask an agent: "use `$pstack-setup-pstack` to move `gemini` to <new model>". Mark a less capable model `(smaller)`.
+
+- General delegated work: `gpt`, high effort.
+- Reading parts: `gpt`, low effort; `how explorer` uses it too.
+- Minor tests and changes: `mistral`, high effort. Both are chosen by `docs/harness/t3-team.md`.
+- Documentation and explanatory writing: `gpt-docs`, medium effort.
+- Arena, architect, interrogate, and discuss: two seats, `gpt` high and `claude` high.
+- Ordinary independent reviews: one fresh reviewer, `claude` high for GPT- and Gemini-authored work and `gpt` high for Claude-authored work. Mistral-authored work goes to the one that is not leading. Every risky delegated change gets such a review. Determine the author from artifact provenance, not the coordinator's model.
 - Reasoning adapts to difficulty up to high; ask before exceeding high. Explicit per-role efforts override the general medium-budget/high-reasoning preset.
-- Follow the thread model only when explicitly requested. Report unavailable configured choices and ask for a replacement.
+- Follow the thread model only when explicitly requested. When a configured model is unavailable, `gemini` runs instead at that role's effort, one level lower for a `(smaller)` model, and the agent says so; the profile keeps the original choice.
 
 Explicit per-task model instructions can override the standing review policy, as in the Sol-medium review requested before adding this package.
 
 ## Install or rebuild
 
-Requires Node.js 20 or newer, Git, and T3 with the configured Codex/Claude models available.
+Requires Node.js 20 or newer, Git, and T3 with the configured Codex, Claude, Mistral Vibe, and Antigravity providers enabled.
 
 ```sh
 cd t3-code/pstack-t3

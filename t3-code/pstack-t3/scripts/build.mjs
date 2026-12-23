@@ -100,7 +100,7 @@ const UNEXPOSED = {
 const NOTES = {
   "poteto-mode": "Router. T3 Subagent routing and Model policy govern role settings, documentation, and independent reviews.",
   "setup-pstack": "Writes the T3 model rule file named in the adapter, from `orchestrator_capabilities`, instead of a Cursor rule.",
-  arena: "Candidates run as `delegate_task` with `isolation: \"worktree\"`. Select one cross-judge from the configured pool, from a family other than the coordinator's. If none is eligible, report the limitation and ask; do not silently skip or substitute.",
+  arena: "Candidates run as `delegate_task` with `isolation: \"worktree\"`. Select one cross-judge from the configured pool, from a family other than the coordinator's. If none is eligible, use Model policy's unavailable backup; do not silently skip.",
   interrogate: "Adversaries get a committed or `git stash create` SHA, never a dirty tree. See the adapter's Moving commits.",
   swarm: "Writers and SHA-checking workers use worktree delegates. Results are read after T3's completion wake, never polled.",
   why: "Discovers MCP servers at run time. In T3 Code that is whatever the provider session has connected.",

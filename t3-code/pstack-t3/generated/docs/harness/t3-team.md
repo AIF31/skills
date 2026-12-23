@@ -96,17 +96,17 @@ Start a backup only after a real usage-limit error. Tell the user each time in o
 
 | Who ran out | Backup |
 | --- | --- |
-| Mistral | Newest Sol at medium, then stop and ask |
-| Codex, a medium or reading part | `minor worker`, then Opus high reviews every result. For a risky diff, that is the review Check asks for |
-| Codex, a hard or risky part | Opus high, then stop and ask |
-| A reviewer | Wait or ask; every required review still happens |
+| Mistral | `gpt` at medium, then `unavailable backup` |
+| Codex, a medium or reading part | `minor worker`, with `claude` at high reviewing every result (for a risky diff, that is the review Check asks for), then `unavailable backup` |
+| Codex, a hard or risky part | `claude` at high, then `unavailable backup` |
+| A reviewer | `unavailable backup`; every required review still happens |
 | You, the lead | Stop. The user continues on the other provider |
 
-A hard part is one whose role is `bug-fix`, `perf-issue`, `hillclimb`, or `hardest tasks`; every other non-minor, non-risky part is medium. "Then stop and ask" means when the backup hits a limit too.
+A hard part is one whose role is `bug-fix`, `perf-issue`, `hillclimb`, or `hardest tasks`; every other non-minor, non-risky part is medium. `gpt`, `claude`, and `unavailable backup` are defined in `~/.agents/pstack-models.md`. "Then" means when the first backup hits a limit or is unavailable too. When `unavailable backup` cannot run either, stop and ask.
 
-Check the stopped worker's last commit first, then start the backup from it: name that SHA as the base and add the backup line to the brief. When two families wrote the result, ask the user who reviews it. Log the stopped task with `"result":"limit"`.
+Check the stopped worker's last commit first, then start the backup from it: name that SHA as the base and add the backup line to the brief. When a review is required and two families wrote the result, ask the user who reviews it. Log the stopped task with `"result":"limit"`.
 
-These backups are the only switches the user approved, and they cover subscriptions only. Any other unavailable provider, or anything that would spend paid credits, stops and asks.
+A model that is unavailable for any other reason follows Unavailable models under Model policy. These are the only switches the user approved, and they cover subscriptions only. Anything that would spend paid credits stops and asks.
 
 ## Report
 
