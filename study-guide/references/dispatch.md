@@ -2,13 +2,15 @@
 
 ## Which model
 
-| Role | Rule | Current id (30 Nov 2026) |
+| Role | Rule | Current id (23 Dec 2026) |
 |---|---|---|
-| Reviewer, host is Claude Code | newest Codex *sol* model, reasoning effort high | `gpt-6.2-sol` |
-| Reviewer, host is Codex | newest Claude Opus, effort high | `claude-opus-5-5` |
-| Animation agent (any host) | newest Claude Opus, effort high | `claude-opus-5-5` |
+| Reviewer, host is Claude Code | newest Codex *sol* model, reasoning effort high | none listed; last was `gpt-6.2-sol` |
+| Reviewer, host is Codex | newest Claude Opus, effort high | `claude-opus-5-6` |
+| Animation agent (any host) | newest Claude Opus, effort high | `claude-opus-5-6` |
 
-The reviewer comes from the other model family than the writer. Resolve the rule once, at the start of the run (T3: `orchestrator_capabilities`; otherwise the vendor's model list), record the exact id and effort in the run's notes, and use that same model and effort for every re-check in the run. Update the "current id" column when a newer model is adopted.
+**Backup.** When a role's model is unavailable, use the `gemini` model named in `~/.agents/pstack-models.md` through T3 Code instead, at high effort (`options: {"thought_level": "high"}`), and tell the student in one line. Without that file, ask. Keep the rule above for the next run.
+
+The reviewer comes from another model family than the writer. Resolve the rule once, at the start of the run (T3: `orchestrator_capabilities`; otherwise the vendor's model list), record the exact id and effort in the run's notes, and use that same model and effort for every re-check in the run. Update the "current id" column when a newer model is adopted.
 
 ## Routes, in order
 
@@ -16,7 +18,7 @@ The reviewer comes from the other model family than the writer. Resolve the rule
 2. **The other vendor's CLI**, when it is installed (preflight lists it):
    - Codex: `codex exec -m <model> -c model_reasoning_effort="high" -s read-only -C <staging> -o <reply file> "<brief>"` (use `-s workspace-write` for the animation agent, confined to its staging folder).
    - Claude: `claude -p --model <model> --effort high "<brief>"` from the staging folder, with `--permission-mode` set to what the role needs.
-3. **Neither works**: stop and ask the student. Never switch to another model or do the review yourself without saying so; keep the job resumable (staging, ledger, hash list).
+3. **Neither works, for the role's model or the backup**: stop and ask the student. Never switch to any other model or do the review yourself without saying so; keep the job resumable (staging, ledger, hash list).
 
 After it returns, check the reported model identity where the route exposes it, and that the reply ends with the verdict line (reviewer) or lists its outputs (animation agent).
 

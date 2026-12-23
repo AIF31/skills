@@ -191,14 +191,24 @@ test("team routing and its tools are generated, and each Mistral rule has its ad
   for (const [, name] of team.matchAll(/tools\/([a-z-]+\.mjs)/g)) assert.ok(result.files.has(`tools/${name}`), name);
   for (const name of ["scope-check.mjs", "task-log.mjs"]) assert.ok(result.files.get(`tools/${name}`).executable, name);
   const adapter = body(result, "docs/harness/t3-code.md");
-  for (const term of ["review of Mistral work", "`reader`", "minor worker", "newest-sol", "`thinking` for Mistral Vibe"]) assert.ok(adapter.includes(term), term);
+  for (const term of ["review of Mistral work", "review of Gemini work", "`unavailable backup`", "`match`", "`reader`", "minor worker", "newest-<line>", "`thinking` for Mistral Vibe"]) assert.ok(adapter.includes(term), term);
   assert.ok(adapter.includes(`${resolve(paths.out)}/docs/harness/t3-team.md`));
 });
 
 test("the approved profile has every role setup keeps, and no role setup does not know", () => {
   const profile = readFileSync(new URL("../config/pstack-models.md", import.meta.url), "utf8");
   const setup = readFileSync(new URL("../adapter/skills/setup-pstack.md", import.meta.url), "utf8");
-  const saved = profile.split("\n").filter((line) => line && !line.startsWith("#")).map((line) => line.split(":")[0]);
+  const lines = profile.split("\n").filter((line) => line && !line.startsWith("#"));
+  const names = lines.flatMap((line) => line.match(/^([a-z-]+) = [\w-]+\/[\w.-]+(?: \(smaller\))?$/)?.[1] ?? []);
+  const roles = lines.filter((line) => !line.includes(" = "));
+  const saved = roles.map((line) => line.split(":")[0]);
+  assert.equal(names.length + roles.length, lines.length);
+  assert.equal(new Set(names).size, names.length);
+  for (const line of roles) for (const entry of line.split(": ")[1].split(", ")) {
+    const [name, effort] = entry.split(" ");
+    assert.ok(names.includes(name), `${line}: ${name} is not a model name`);
+    assert.ok(["low", "medium", "high", "match"].includes(effort), line);
+  }
   const known = [...setup.matchAll(/^ {3}- `([^`]+)`$/gm)].map(([, role]) => role);
   assert.deepEqual([...saved].sort(), [...known].sort());
 });

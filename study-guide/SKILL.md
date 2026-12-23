@@ -65,5 +65,5 @@ Copy the checked files to their destination ([publishing.md](references/publishi
 ## Always
 
 - Staging holds every scratch file; a repository or vault receives only finished files.
-- A required model or route that is unavailable is a question for the student, never a silent substitute.
+- A required model that is unavailable goes to the backup in [dispatch.md](references/dispatch.md), announced to the student. With no backup or route left, ask; never substitute silently.
 - After changing this skill, run `scripts/smoke_test.sh`.

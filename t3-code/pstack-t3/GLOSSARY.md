@@ -38,5 +38,5 @@ Seats that each plan the same job, then comment and reply, before the user appro
 _Avoid_: Council, debate
 
 **Backup**:
-The approved model that continues a part after a usage-limit error stopped its worker.
+The approved model that runs when the configured one is unavailable or stopped by a usage limit.
 _Avoid_: Fallback

@@ -22,7 +22,7 @@ Record `git status --porcelain` and HEAD of the project. Compare them after ever
 
 Resolve provider, model, effort, and unavailable choices through [T3 Model policy](~/.agents/pstack-t3/docs/harness/t3-code.md#model-policy) and the `discuss seats` line of `~/.agents/pstack-models.md`, one seat per entry. You take the seat whose family is yours and say so when your model or effort differs from it. Every other seat is a delegate. When no seat is your family, you only run the discussion.
 
-When a seat is unavailable or hits a usage limit, continue without it and tell the user. When that leaves one seat, stop and ask.
+When a seat is unavailable or hits a usage limit, Model policy's backup takes it. When the backup cannot, continue without the seat and tell the user. When that leaves one seat, stop and ask.
 
 Every seat step is a new `delegate_task` with `isolation: "shared"` and this header:
 

@@ -9,7 +9,7 @@ Every skill and playbook below runs from `~/.agents/pstack-t3`. "Adapter rows" l
 | Skill | Launcher | Adapter rows | Notes |
 | --- | --- | --- | --- |
 | `architect` | `$pstack-architect` | Run another pstack skill |  |
-| `arena` | `$pstack-arena` | .cursor/rules/, Run another pstack skill, `Task`, `run_in_background: true`, claude-, generalPurpose, inherit-parent, pstack-models.mdc, todolist | Candidates run as `delegate_task` with `isolation: "worktree"`. Select one cross-judge from the configured pool, from a family other than the coordinator's. If none is eligible, report the limitation and ask; do not silently skip or substitute. |
+| `arena` | `$pstack-arena` | .cursor/rules/, Run another pstack skill, `Task`, `run_in_background: true`, claude-, generalPurpose, inherit-parent, pstack-models.mdc, todolist | Candidates run as `delegate_task` with `isolation: "worktree"`. Select one cross-judge from the configured pool, from a family other than the coordinator's. If none is eligible, use Model policy's unavailable backup; do not silently skip. |
 | `automate-me` | none: Builds Cursor Automations, which T3 Code does not run. | .cursor/skills/, Run another pstack skill, `AskQuestion`, `create-skill`, agent-transcripts |  |
 | `benchmark-checklist` | `$pstack-benchmark-checklist` | none |  |
 | `blast-radius` | `$pstack-blast-radius` | none |  |
