@@ -2,14 +2,14 @@
 
 ## Summary
 
-Adapt pstack 0.15.50 to T3 Code with a configured worker default, documentation model, reasoning budget, and independent review policy.
+Adapt pstack 0.15.51 to T3 Code with a configured worker default, documentation model, reasoning budget, and independent review policy.
 
 ```text
 pstack-t3/
 ├── adapter/                 # T3 model policy, team routing, worker tools, setup/help templates
 ├── scripts/                 # generator, installer, and upstream sync
 ├── test/                    # generator and tool tests
-├── generated/               # 60 skills (59 from pstack), 22 playbooks, 34 launchers
+├── generated/               # 61 skills (60 from pstack), 22 playbooks, 35 launchers
 ├── config/pstack-models.md  # approved personal model profile
 ├── CONFIGURATION.md         # setup decisions
 ├── REVIEW.md                # Sol-medium findings and resolution
@@ -30,5 +30,7 @@ See [installation and usage](USAGE.md), the [complete skill mapping](generated/M
   **After:** the generator replaces any Cursor model slug and fails the build when a skill that starts agents lacks the T3 Model policy. All 14 tests pass against 0.15.48; the installation and 66 managed links check clean.
 - **Before:** the snapshot held pstack 0.15.48, without Lean 4 support in `statechart`.
   **After:** it holds 0.15.50. Only `statechart` changed upstream, no generator change was needed, and all 14 tests pass.
+- **Before:** the snapshot held pstack 0.15.50.
+  **After:** it holds 0.15.51, which adds `no-prose` and tightens the Eval playbook. No generator change was needed, and all 31 tests pass.
 - **Before:** the integration had no completed review at the requested Sol-medium setting.
   **After:** [Sol 6.1 medium review](REVIEW.md) checked the frozen core snapshot and routing scenarios. Its one stale Arena note was corrected and the generator tests rerun. The review did not execute every playbook or application workflow.

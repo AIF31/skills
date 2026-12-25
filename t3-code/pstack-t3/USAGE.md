@@ -1,6 +1,6 @@
 # pstack for T3 Code
 
-Personal T3 adaptation of pstack 0.15.50 for Codex and Claude. Includes 60 skills (59 from pstack, plus `discuss`), 22 router playbooks, and 34 user-facing `pstack-*` launchers. Upstream engineering methods are preserved; T3 owns agent routing, worktrees, completion wakes, and PR watches.
+Personal T3 adaptation of pstack 0.15.51 for Codex and Claude. Includes 61 skills (60 from pstack, plus `discuss`), 22 router playbooks, and 35 user-facing `pstack-*` launchers. Upstream engineering methods are preserved; T3 owns agent routing, worktrees, completion wakes, and PR watches.
 
 ## Contents
 
@@ -32,7 +32,7 @@ Or ask an agent: "use `$pstack-setup-pstack` to move `gemini` to <new model>". M
 - Minor tests and changes: `mistral`, high effort. Both are chosen by `docs/harness/t3-team.md`.
 - Documentation and explanatory writing: `gpt-docs`, medium effort.
 - Arena, architect, interrogate, and discuss: two seats, `gpt` high and `claude` high.
-- Ordinary independent reviews: one fresh reviewer, `claude` high for GPT- and Gemini-authored work and `gpt` high for Claude-authored work. Mistral-authored work goes to the one that is not leading. Every risky delegated change gets such a review. Determine the author from artifact provenance, not the coordinator's model.
+- Ordinary independent reviews: one fresh reviewer, `claude` high for GPT- and Gemini-authored work and `gpt` high for Claude-authored work. Mistral-authored work goes to the one that is not leading. Work by more than one family goes to the first available of `claude`, `gpt`, and `unavailable backup` whose family wrote none of it, without asking; `mistral` is a fourth choice for work that is not risky. Every risky delegated change gets such a review. Determine the author from artifact provenance, not the coordinator's model.
 - Reasoning adapts to difficulty up to high; ask before exceeding high. Explicit per-role efforts override the general medium-budget/high-reasoning preset.
 - Follow the thread model only when explicitly requested. When a configured model is unavailable, `gemini` runs instead at that role's effort, one level lower for a `(smaller)` model, and the agent says so; the profile keeps the original choice.
 

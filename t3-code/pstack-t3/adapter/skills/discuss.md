@@ -22,7 +22,7 @@ Record `git status --porcelain` and HEAD of the project. Compare them after ever
 
 Resolve provider, model, effort, and unavailable choices through [T3 Model policy]({{PSTACK}}/docs/harness/t3-code.md#model-policy) and the `discuss seats` line of `{{MODELS}}`, one seat per entry. You take the seat whose family is yours and say so when your model or effort differs from it. Every other seat is a delegate. When no seat is your family, you only run the discussion.
 
-When a seat is unavailable or hits a usage limit, Model policy's backup takes it. When the backup cannot, continue without the seat and tell the user. When that leaves one seat, stop and ask.
+When a seat is unavailable or hits a usage limit, Model policy's backup takes it. When the backup cannot, continue without the seat and tell the user. When that leaves one seat, follow "When no backup can run" in Team routing if a usage limit stopped the other; otherwise stop and ask.
 
 Every seat step is a new `delegate_task` with `isolation: "shared"` and this header:
 
@@ -66,7 +66,7 @@ Where the final plans differ, or one is silent on what the other decides after a
 
 Each task follows Team routing's Split and Route: part, goal, files, needs first, check command, and who does it.
 
-Then a fresh delegate on a seat of another family checks it, with this brief. With no such seat, ask the user.
+Then a fresh delegate on a seat of another family checks it, with this brief. If a usage limit stopped that seat and no backup can run, follow "When no backup can run" in Team routing. With no such seat for any other reason, ask the user.
 
 ```
 Check <plan folder>/plan.md against every other file in that folder and against Route in {{PSTACK}}/docs/harness/t3-team.md. Do it yourself and start no subagents. Your work is read-only.

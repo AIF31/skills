@@ -23,8 +23,9 @@ Approved in the design interview, including the final high-effort changes. The l
 - Workers run on Auto in their own checkout. The lead checks every result; unassigned edits block the merge until accepted with a reason.
 - Risky means a plausible mistake could do serious harm; `adapter/team.md` lists the kinds. It covers coding and agent work in general, not one project.
 - Every risky delegated change gets one review, from a different model family than its author. Work the lead does itself needs none.
-- Usage-limit backups start only after a usage-limit error, follow the table in `adapter/team.md` and then `unavailable backup`, and never use paid credits. They continue from the stopped worker's last commit.
-- For a job with a risky part, four or more parts, or a choice that is hard to undo, the lead suggests `$pstack-discuss` and waits for a yes or no. Seats live in `discuss seats`; more models can join after testing. At most two comment rounds; the user settles what is left and approves the plan.
+- Usage-limit backups start only after a usage-limit error, follow the table in `adapter/team.md` and then `unavailable backup`, and never use paid credits. They continue from the stopped worker's last commit, and the lead cancels the stopped task once it knows the backup can run.
+- When no backup can run, the lead finishes the rest, reports the reset times in plain text, and ends its turn, so the worker T3 Code restarts can wake it. An open question card would block that. Approved 2026-12-25.
+- For a job with a risky part, four or more parts, or a choice that is hard to undo, the lead mentions `$pstack-discuss` in one line and carries on without it unless the user asks for it. Seats live in `discuss seats`; more models can join after testing. At most two comment rounds; the user settles what is left and approves the plan.
 - Each task is recorded in `~/.agents/pstack-task-log.jsonl`, on this computer only, without code, prompts, or personal data.
 
 ## Approved role mapping
@@ -57,7 +58,7 @@ All named models were reported available by T3 capabilities during this intervie
 
 Documentation override: `gpt-docs` medium for writing/editing docs and explanations, including work otherwise routed to a broader prose role. The generated role schema and model rule include a dedicated `documentation` role.
 
-Independent review override: choose the reviewer from a different model family than the one that produced the artifact, whatever the current conversation's family. GPT and Gemini work go to `claude` high; Claude work goes to `gpt` high; Mistral work goes to the one of those two that is not leading. A new agent performs the review. Ordinary reviews use one reviewer; panel skills use their configured panel.
+Independent review override: choose the reviewer from a different model family than the one that produced the artifact, whatever the current conversation's family. GPT and Gemini work go to `claude` high; Claude work goes to `gpt` high; Mistral work goes to the one of those two that is not leading. Work by more than one family goes to the first available of `claude`, `gpt`, and `unavailable backup` whose family wrote none of it, without asking; `mistral` is a fourth choice for work that is not risky. A new agent performs the review. Ordinary reviews use one reviewer; panel skills use their configured panel.
 
 Arena selects one judge from a different family than the coordinator, in pool order, as required by its judging method. It assesses candidates that can themselves span families. The pool does not request two judges. Swarm worker counts remain task-dependent and governed by the invoked skill.
 
