@@ -120,7 +120,7 @@ The levels are low, medium, high. This is the starting effort: adapt it to the t
 
 - Tell the user in one line each time: which model was out, and what ran instead. Name the model that ran in briefs, reports, and the task record.
 - Leave the saved profile as it is. Try the configured model first again in the next thread.
-- After a usage limit, when the backup is unavailable too or would review work from its own family, follow "When no backup can run" in [Team routing]({{PSTACK}}/docs/harness/t3-team.md) and open no question card. Paid credits still need the user's yes.
+- After a usage limit, when the backup is unavailable, at its limit, would review work from its own family, or would fill two seats of one panel, follow "When no backup can run" in [Team routing]({{PSTACK}}/docs/harness/t3-team.md), or the skill's own rule for a missing seat, and open no question card. Paid credits still need the user's yes.
 - In every other case, ask the user instead when the backup is unavailable too, would review work from its own family, would fill two seats of one panel, or would spend paid credits, and when the missing model is one the user named in the current request.
 - `arena cross-judge pool` tries its own entries before the backup.
 

@@ -66,7 +66,7 @@ Where the final plans differ, or one is silent on what the other decides after a
 
 Each task follows Team routing's Split and Route: part, goal, files, needs first, check command, and who does it.
 
-Then a fresh delegate on a seat of another family checks it, with this brief. With no such seat, ask the user.
+Then a fresh delegate on a seat of another family checks it, with this brief. If a usage limit stopped that seat and no backup can run, follow "When no backup can run" in Team routing. With no such seat for any other reason, ask the user.
 
 ```
 Check <plan folder>/plan.md against every other file in that folder and against Route in ~/.agents/pstack-t3/docs/harness/t3-team.md. Do it yourself and start no subagents. Your work is read-only.
