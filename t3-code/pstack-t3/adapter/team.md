@@ -100,17 +100,25 @@ Start a backup only after a real usage-limit error. Tell the user each time in o
 | Codex, a medium or reading part | `minor worker`, with `claude` at high reviewing every result (for a risky diff, that is the review Check asks for), then `unavailable backup` |
 | Codex, a hard or risky part | `claude` at high, then `unavailable backup` |
 | A reviewer | `unavailable backup`; every required review still happens |
+| Any other worker | `unavailable backup`; if that is what ran out, follow "When no backup can run" below |
 | You, the lead | Stop. The user continues on the other provider |
 
 A hard part is one whose role is `bug-fix`, `perf-issue`, `hillclimb`, or `hardest tasks`; every other non-minor, non-risky part is medium. `gpt`, `claude`, and `unavailable backup` are defined in `{{MODELS}}`. "Then" means when the first backup hits a limit or is unavailable too. When `unavailable backup` cannot run either, follow "When no backup can run" below.
 
-T3 Code restarts a worker stopped by a limit once that limit resets, so cancel the stopped task with `task_cancel` before you start its backup; otherwise both do the part. Check the stopped worker's last commit first, then start the backup from it: name that SHA as the base and add the backup line to the brief. When a review is required and two families wrote the result, pick the reviewer by the mixed-authorship rule under Model policy; do not ask the user. Log the stopped task with `"result":"limit"`.
+T3 Code restarts a worker stopped by a limit once that limit resets. So, in this order:
+
+1. Confirm that the backup can run: it is available, not known to be at its limit, allowed for this part, and spends no paid credits. If none can, leave the stopped task alone and follow "When no backup can run".
+2. Note the stopped worker's last commit.
+3. Cancel the stopped task with `task_cancel`, or both will do the part.
+4. Start the backup from that commit: name its SHA as the base and add the backup line to the brief.
+
+When a review is required and more than one family wrote the result, pick the reviewer by the mixed-authorship rule under Model policy. Log the stopped task with `"result":"limit"`.
 
 A model that is unavailable for any other reason follows Unavailable models under Model policy. These are the only switches the user approved, and they cover subscriptions only. Anything that would spend paid credits stops and asks.
 
 **When no backup can run.** Do not open a question card about how to continue: while a card is open, a worker's result cannot wake you.
 
-1. Leave the last stopped worker uncancelled, so T3 Code can restart it.
+1. Do not cancel the last stopped worker, so T3 Code can restart it.
 2. Finish every part that does not need it.
 3. Say in plain text what is done, what waits, and when each limit resets, if the error gave a time. Then end your turn. The restarted worker's result wakes you.
 
