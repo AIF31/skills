@@ -1,6 +1,6 @@
 # pstack for T3 Code
 
-Personal T3 adaptation of pstack 0.15.50 for Codex and Claude. Includes 60 skills (59 from pstack, plus `discuss`), 22 router playbooks, and 34 user-facing `pstack-*` launchers. Upstream engineering methods are preserved; T3 owns agent routing, worktrees, completion wakes, and PR watches.
+Personal T3 adaptation of pstack 0.15.51 for Codex and Claude. Includes 61 skills (60 from pstack, plus `discuss`), 22 router playbooks, and 35 user-facing `pstack-*` launchers. Upstream engineering methods are preserved; T3 owns agent routing, worktrees, completion wakes, and PR watches.
 
 ## Contents
 

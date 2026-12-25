@@ -1,7 +1,7 @@
 {
   "generator": "pstack-t3",
-  "pstackVersion": "0.15.50",
-  "upstreamCommit": "398a4386fc824cb5e5aa538b156fccc93c73857a",
+  "pstackVersion": "0.15.51",
+  "upstreamCommit": "3f7f415a493a0d5d42c8a178469f0146e8e7f6a1",
   "adapterSha256": "7b8d426049163a2d5021c00189cc7830b014f622d8a857f24f98ce3ad657ef4b",
   "launchers": [
     "pstack-poteto-mode",
@@ -22,6 +22,7 @@
     "pstack-setup-pstack",
     "pstack-reflect",
     "pstack-correct",
+    "pstack-no-prose",
     "pstack-teach",
     "pstack-tdd",
     "pstack-benchmark-checklist",
