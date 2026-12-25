@@ -24,7 +24,7 @@ Approved in the design interview, including the final high-effort changes. The l
 - Risky means a plausible mistake could do serious harm; `adapter/team.md` lists the kinds. It covers coding and agent work in general, not one project.
 - Every risky delegated change gets one review, from a different model family than its author. Work the lead does itself needs none.
 - Usage-limit backups start only after a usage-limit error, follow the table in `adapter/team.md` and then `unavailable backup`, and never use paid credits. They continue from the stopped worker's last commit.
-- For a job with a risky part, four or more parts, or a choice that is hard to undo, the lead suggests `$pstack-discuss` and waits for a yes or no. Seats live in `discuss seats`; more models can join after testing. At most two comment rounds; the user settles what is left and approves the plan.
+- For a job with a risky part, four or more parts, or a choice that is hard to undo, the lead mentions `$pstack-discuss` in one line and carries on without it unless the user asks for it. Seats live in `discuss seats`; more models can join after testing. At most two comment rounds; the user settles what is left and approves the plan.
 - Each task is recorded in `~/.agents/pstack-task-log.jsonl`, on this computer only, without code, prompts, or personal data.
 
 ## Approved role mapping
