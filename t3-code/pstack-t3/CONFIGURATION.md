@@ -26,6 +26,7 @@ Approved in the design interview, including the final high-effort changes. The l
 - Usage-limit backups start only after a usage-limit error, follow the table in `adapter/team.md` and then `unavailable backup`, and never use paid credits. They continue from the stopped worker's last commit, and the lead cancels the stopped task once it knows the backup can run.
 - When no backup can run, the lead finishes the rest, reports the reset times in plain text, and ends its turn, so the worker T3 Code restarts can wake it. An open question card would block that. Approved 2026-12-25.
 - For a job with a risky part, four or more parts, or a choice that is hard to undo, the lead mentions `$pstack-discuss` in one line and carries on without it unless the user asks for it. Seats live in `discuss seats`; more models can join after testing. At most two comment rounds; the user settles what is left and approves the plan.
+- `$pstack-orchestrate`, approved 2026-12-29, runs a large job as one top-level T3 session per milestone. Two sessions at once, three when asked, spread over the available Claude logins. Built by `claude` at medium, or high when the lead finds a milestone risky or unusually hard. The lead starts every review before the merge: `gpt`, then `gemini`, then a fresh `claude` at the milestone's effort, marked as same family. GPT Luna is not good enough for these reviews. Work stops for the user after the first milestone only. The lead merges into the working branch; the main branch, pushing, and publishing always ask.
 - Each task is recorded in `~/.agents/pstack-task-log.jsonl`, on this computer only, without code, prompts, or personal data.
 
 ## Approved role mapping
@@ -54,6 +55,9 @@ All named models were reported available by T3 capabilities during this intervie
 | swarm workers | gpt high |
 | architect runners | gpt high, claude high |
 | discuss seats | claude high, gpt high |
+| milestone builder | claude medium |
+| milestone finder | haiku medium |
+| milestone research | sonnet medium |
 | interrogate reviewers | gpt high, claude high |
 
 Documentation override: `gpt-docs` medium for writing/editing docs and explanations, including work otherwise routed to a broader prose role. The generated role schema and model rule include a dedicated `documentation` role.

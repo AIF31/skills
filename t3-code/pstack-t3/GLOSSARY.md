@@ -37,6 +37,16 @@ One model's place in a panel or a discussion.
 Seats that each plan the same job, then comment and reply, before the user approves one plan.
 _Avoid_: Council, debate
 
+**Milestone**:
+One result a person can see or run, built in one T3 session on its own branch and merged by the lead.
+
+**Working branch**:
+The branch where the lead joins reviewed milestones before the user approves the main branch.
+_Avoid_: Integration branch
+
+**Joined review**:
+A review of several merged milestones together, for problems between them.
+
 **Backup**:
 The approved model that runs when the configured one is unavailable or stopped by a usage limit.
 _Avoid_: Fallback

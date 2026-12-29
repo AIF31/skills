@@ -29,6 +29,7 @@ Every skill and playbook below runs from `~/.agents/pstack-t3`. "Adapter rows" l
 | `make-bot-ui` | none: Builds a UI for Cursor Automation webhooks and `update_state`, which T3 Code does not run. | Cursor-only features, `SendToUser` |  |
 | `no-comments` | `$pstack-no-comments` | Run another pstack skill, `Task`, comment-sicko |  |
 | `no-prose` | `$pstack-no-prose` | .cursor/rules/, .cursor/skills/, Run another pstack skill |  |
+| `orchestrate` | `$pstack-orchestrate` | none | Added by pstack-t3, not part of upstream pstack. The one skill that launches top-level threads, one per approved milestone. |
 | `poteto-help` | `$pstack-poteto-help` | .cursor/rules/, Cursor's `/loop`, Cursor-only features, Custom modes, Run another pstack skill, `control-ui` or `control-cli`, `create-skill`, `deslop`, inherit-parent, poteto-agent, pstack-models.mdc, todolist |  |
 | `poteto-mode` | `$pstack-poteto-mode` | .cursor/rules/, Cursor's `/loop`, Cursor-only features, Run another pstack skill, `AskQuestion`, `Task`, `control-ui` or `control-cli`, `create-skill`, `deslop`, `run_in_background: true`, `scripts/watch-pr/watch-pr`, `scripts/worktree-audit.sh`, agent-transcripts, claude-, generalPurpose, inherit-parent, poteto-agent, pstack-models.mdc, the Project tracker, todolist | Router. T3 Subagent routing and Model policy govern role settings, documentation, and independent reviews. |
 | `principle-attack-the-premise` | read by path | none |  |

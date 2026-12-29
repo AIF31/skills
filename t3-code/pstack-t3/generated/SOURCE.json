@@ -2,7 +2,7 @@
   "generator": "pstack-t3",
   "pstackVersion": "0.15.51",
   "upstreamCommit": "3f7f415a493a0d5d42c8a178469f0146e8e7f6a1",
-  "adapterSha256": "f688648514f4f169f33596f3db7c518ca38e4ae4cb6b340645eb9cc8a84cac1e",
+  "adapterSha256": "21a105f047738327cc39f1307ea373845c1b931557e1e4333eba90040ba0170a",
   "launchers": [
     "pstack-poteto-mode",
     "pstack-poteto-help",
@@ -38,6 +38,7 @@
     "pstack-unslop",
     "pstack-bro",
     "pstack-technical-writing",
-    "pstack-discuss"
+    "pstack-discuss",
+    "pstack-orchestrate"
   ]
 }
