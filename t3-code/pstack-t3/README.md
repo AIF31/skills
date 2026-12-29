@@ -9,14 +9,14 @@ pstack-t3/
 ├── adapter/                 # T3 model policy, team routing, worker tools, setup/help templates
 ├── scripts/                 # generator, installer, and upstream sync
 ├── test/                    # generator and tool tests
-├── generated/               # 61 skills (60 from pstack), 22 playbooks, 35 launchers
+├── generated/               # 62 skills (60 from pstack), 22 playbooks, 36 launchers
 ├── config/pstack-models.md  # approved personal model profile
 ├── CONFIGURATION.md         # setup decisions
 ├── REVIEW.md                # Sol-medium findings and resolution
 └── USAGE.md                 # installation, commands, updates, and license
 ```
 
-Models have short names, defined once at the top of `config/pstack-models.md`; [USAGE.md](USAGE.md#model-policy) says how to move one to a new model. The worker default is `gpt` at high. Reading goes to `gpt` at low, and minor tests and changes to `mistral`, under the rules in `adapter/team.md`. Documentation uses `gpt-docs` medium. Independent reviews use `claude` high for GPT- and Gemini-authored work and `gpt` high for Claude-authored work. When a configured model is unavailable, `gemini` runs in its place at a matching effort. Reasoning adapts up to high; higher effort requires approval.
+Models have short names, defined once at the top of `config/pstack-models.md`; [USAGE.md](USAGE.md#model-policy) says how to move one to a new model. The worker default is `gpt` at high. Reading goes to `gpt` at low, and minor tests and changes to `mistral`, under the rules in `adapter/team.md`. Documentation uses `gpt-docs` medium. Independent reviews use `claude` high for GPT- and Gemini-authored work and `gpt` high for Claude-authored work. When a configured model is unavailable, `gemini` runs in its place at a matching effort. Reasoning adapts up to high; higher effort requires approval. `$pstack-orchestrate` runs a large job as one visible T3 session per milestone, planned with `$pstack-discuss` and merged by the thread you started.
 
 See [installation and usage](USAGE.md), the [complete skill mapping](generated/MAPPING.md), and the [approved configuration](CONFIGURATION.md). `npm run install-skills` links the generated bundle into place, so `git pull` updates every project.
 

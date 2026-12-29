@@ -1,0 +1,89 @@
+# Templates for the lead
+
+Paths are absolute in every message, because a session works in its own checkout. Leave out what Team routing keeps out of tasks and saved plans.
+
+## Milestone file
+
+```
+# NN <name>
+
+Result: <one sentence: what a person can see or run when it is done>
+Contents: <what it includes>
+Needs: <milestones that must be merged first, or none>
+Owns: <folder globs, tests included>
+Contracts: <shared types or interfaces it uses or provides>
+Risk and effort: <normal: medium | risky: high, and why>
+Demo: <steps, and what is seen>
+Check: <command> gives <expected result>
+Out of scope: <what looks related and is not>
+
+## Result
+<The lead fills this in at the merge: commit, reviewer, demo seen, what is left.>
+```
+
+## State file
+
+`state.md` is rewritten in place and stays under 60 lines. History goes to `log.md`, one line per decision, merge, accepted outside edit, or model switch. Read `log.md` only to answer a question about the past.
+
+```
+# State: <job>
+
+You are the lead of $pstack-orchestrate. Read ~/.agents/pstack-t3/skills/orchestrate/SKILL.md, then this file, then sweep.
+Project: <path>. Working branch: <name> in <checkout>, at <sha>. Main branch: <name>.
+Sessions at once: <n>. Logins: <instances>. Reviewer: <model>, then <model>, then a fresh Claude.
+Merges since the last joined review: <n>. Timed check: <id or none>.
+Waiting on the user: <nothing, or the question>.
+Next: <the next action>
+
+| NN | Thread | Login | Effort | Branch | State | Commit | Run | Review |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+```
+
+State is one of: waits, ready, building, checking, in review, fixing, merged, blocked. Run is `first` or `later`. Review is the task id, then the reviewer's model and round, with `same-family` when it applies.
+
+## Launch message
+
+```
+You build milestone <NN> (<name>) of <job>: <result in one sentence>.
+Start commit: <full SHA> on branch <branch>.
+Read <plan folder>/rules.md and follow it, then <plan folder>/milestones/<file>.
+You may write only: <globs>.
+<Anything this milestone needs that neither file says.>
+End your turn with the report from rules.md. Send no message to another thread in this run.
+```
+
+## Later message
+
+For findings, changes, and a requested merge. Mode `auto`.
+
+```
+<What to do, with commits and numbered findings.>
+When you finish or are blocked, send your report to thread <lead thread id> with t3_thread_send, mode queue. Do it before you end your turn: nothing else tells the lead that you stopped.
+```
+
+## Reviewer brief
+
+`delegate_task`, `role: "review"`, `isolation: "worktree"`, async.
+
+```
+You are the independent reviewer of one milestone. Do it yourself and start no subagents.
+Author: <model>. Run `git checkout --detach <head SHA>` first and stop if it fails. The work is <base SHA>..<head SHA>.
+You only read files and run git. Do not edit, install, build, run tests, or start services: a request for permission would stop you, and nobody would see it.
+Read: <plan folder>/milestones/<file>, <plan folder>/rules.md, <contracts>.
+The lead already ran these checks: <commands and results>.
+<Second round only: earlier findings, the answers, and the commits that fix them. Check those fixes and what they touch.>
+Report only problems that give a wrong result, lose or expose data, break something else, or miss the milestone's result. For each: severity, file and line, a concrete example that fails, and the smallest fix. No style, no extra features.
+End with: PASS, ISSUES, or BLOCKED, and what you did not check.
+```
+
+## Joined review brief
+
+The reviewer brief, with these changes: the work is <SHA of the last joined review>..<working branch SHA>, it reads every milestone file merged so far, and it looks for what a review of one milestone cannot see:
+
+```
+- the same figure or rule calculated in two places;
+- a write that can happen twice, or that one milestone does and another undoes;
+- contracts, test data, or names that two milestones understand differently;
+- a path a person follows across milestones that breaks in the middle;
+- milestones <list>, which only a model of the author's own family has reviewed: read those in full.
+```

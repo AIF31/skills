@@ -114,7 +114,7 @@ T3 Code restarts a worker stopped by a limit once that limit resets. So, in this
 
 When a review is required and more than one family wrote the result, pick the reviewer by the mixed-authorship rule under Model policy. Log the stopped task with `"result":"limit"`.
 
-A model that is unavailable for any other reason follows Unavailable models under Model policy. These are the only switches the user approved, and they cover subscriptions only. Anything that would spend paid credits stops and asks.
+A model that is unavailable for any other reason follows Unavailable models under Model policy. These are the only switches the user approved, besides the reviewer order for milestones in the `orchestrate` skill, and they cover subscriptions only. Anything that would spend paid credits stops and asks.
 
 **When no backup can run.** Do not open a question card about how to continue: while a card is open, a worker's result cannot wake you.
 

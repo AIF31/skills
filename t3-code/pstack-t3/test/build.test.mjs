@@ -51,7 +51,7 @@ test("wraps only skills that use Cursor names, with the absolute adapter path", 
 test("launchers adapt command names and preserve the manual-only flag", () => {
   const paths = scratch();
   const result = build({ upstream: fixture(), ...paths });
-  assert.deepEqual(result.exposed, ["alpha", "beta", "poteto-mode", "setup-pstack", "discuss"]);
+  assert.deepEqual(result.exposed, ["alpha", "beta", "poteto-mode", "setup-pstack", "discuss", "orchestrate"]);
   const alpha = body(result, "launchers/pstack-alpha/SKILL.md");
   assert.match(alpha, /^---\nname: pstack-alpha\ndescription: "Use for \$pstack-alpha."\ndisable-model-invocation: true\n---/);
   assert.match(alpha, new RegExp(`Read \`${resolve(paths.out)}/skills/alpha/SKILL.md\``));
@@ -211,6 +211,26 @@ test("the approved profile has every role setup keeps, and no role setup does no
   }
   const known = [...setup.matchAll(/^ {3}- `([^`]+)`$/gm)].map(([, role]) => role);
   assert.deepEqual([...saved].sort(), [...known].sort());
+});
+
+test("orchestrate ships its templates, and only it may launch top-level threads", () => {
+  const paths = scratch();
+  const result = build({ upstream: fixture(), ...paths });
+  const skill = body(result, "skills/orchestrate/SKILL.md");
+  const launcher = body(result, "launchers/pstack-orchestrate/SKILL.md");
+  assert.match(launcher, /^disable-model-invocation: true$/m);
+  assert.ok(skill.includes(resolve(paths.models)));
+  const links = [...skill.matchAll(/\]\((references\/[a-z-]+\.md)(?:#([a-z-]+))?\)/g)];
+  assert.ok(links.length > 0);
+  for (const [, file, anchor] of links) {
+    const headings = [...body(result, `skills/orchestrate/${file}`).matchAll(/^## (.+)$/gm)].map(([, title]) => title.toLowerCase().replaceAll(" ", "-"));
+    if (anchor) assert.ok(headings.includes(anchor), `${file}#${anchor}`);
+  }
+  assert.ok(body(result, "skills/orchestrate/references/briefs.md").includes(`${resolve(paths.out)}/skills/orchestrate/SKILL.md`));
+  const adapter = body(result, "docs/harness/t3-code.md");
+  assert.ok(adapter.includes(`${resolve(paths.out)}/skills/orchestrate/SKILL.md`));
+  const launches = [...result.files].filter(([path, entry]) => path.startsWith("skills/") && entry.bytes.includes("t3_thread_launch")).map(([path]) => path);
+  assert.deepEqual(launches, ["skills/orchestrate/SKILL.md"]);
 });
 
 test("discuss is added with a manual-only launcher, and an upstream skill of that name is refused", () => {

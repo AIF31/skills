@@ -86,9 +86,10 @@ const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // A Cursor model slug in backticks, such as `claude-opus-5-5-xhigh-fast`.
 const MODEL_SLUG = /`(?:claude|gemini|grok|gpt)-[a-z0-9][a-z0-9.-]*`/;
 // Skills whose spawn instructions must route through the T3 Model policy.
-const POLICY_SKILLS = ["how", "why", "reflect", "architect", "arena", "swarm", "discuss"];
-// Skills this package adds. Upstream ships none of them; their whole source is the template.
-const ADDED = ["discuss"];
+const POLICY_SKILLS = ["how", "why", "reflect", "architect", "arena", "swarm", "discuss", "orchestrate"];
+// Skills this package adds. Upstream ships none of them; their whole source is the template,
+// plus the files in a folder of the same name beside it, if there is one.
+const ADDED = ["discuss", "orchestrate"];
 
 // Skills in the README's table that get no launcher, with the reason. They stay readable in the tree.
 const UNEXPOSED = {
@@ -108,6 +109,7 @@ const NOTES = {
   reflect: "Transcript and skill paths map per the adapter's Paths section.",
   "show-me-your-work": "Trail paths map per the adapter's Paths section.",
   discuss: "Added by pstack-t3, not part of upstream pstack. Plans stay in `~/.agents/plans/`.",
+  orchestrate: "Added by pstack-t3, not part of upstream pstack. The one skill that launches top-level threads, one per approved milestone.",
   "create-verification-skill": "Writes project skills to `.agents/skills/` with a `.claude/skills/` symlink.",
 };
 
@@ -325,7 +327,11 @@ export function build({ upstream, out, models: modelsPath }) {
   files.set("plugin.json", file(join(pstack, "plugin.json")));
   files.set(ADAPTER, text(adapter));
   files.set(TEAM, text(team));
-  for (const name of ADDED) files.set(`skills/${name}/SKILL.md`, text(classes.get(name).source));
+  for (const name of ADDED) {
+    files.set(`skills/${name}/SKILL.md`, text(classes.get(name).source));
+    const extras = join(SKILL_TEMPLATES, name);
+    for (const path of existsSync(extras) ? walk(extras) : []) files.set(`skills/${name}/${relative(extras, path)}`, text(fill(readFileSync(path, "utf8"))));
+  }
   for (const path of walk(TOOLS)) files.set(`tools/${relative(TOOLS, path)}`, file(path));
 
   const adapterPath = join(outDir, ADAPTER);

@@ -12,6 +12,7 @@
 # ordinary reviews: one reviewer. Panel skills use their exact configured lists.
 # unavailable choices: run `unavailable backup` instead, say so in one line, and keep the saved choice; the adapter's Model policy says when to ask.
 # match: the backup takes the effort of the entry it replaces, one level lower when that entry's model is marked (smaller).
+# milestone builder: high for risky or unusually hard milestones, judged by the lead; the orchestrate skill also sets who reviews them.
 # usage-limit backups: the table in docs/harness/t3-team.md first, then `unavailable backup`; after a real limit error, announced each time; paid credits never.
 # auto / inherit-parent: inherit the parent provider, model, and options.
 
@@ -21,6 +22,8 @@
 gpt = codex/newest-sol
 gpt-docs = codex/newest-terra (smaller)
 claude = claudeAgent/newest-opus
+sonnet = claudeAgent/newest-sonnet (smaller)
+haiku = claudeAgent/newest-haiku (smaller)
 gemini = antigravity/gemini-4-neon
 mistral = mistral_vibe/deepseek-v4-1-flash-1017 (smaller)
 
@@ -47,6 +50,9 @@ arena cross-judge pool: claude high, gpt high
 swarm workers: gpt high
 architect runners: gpt high, claude high
 discuss seats: claude high, gpt high
+milestone builder: claude medium
+milestone finder: haiku medium
+milestone research: sonnet medium
 interrogate reviewers: gpt high, claude high
 review of GPT work: claude high
 review of Claude work: gpt high

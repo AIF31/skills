@@ -36,6 +36,9 @@ Read [the T3 adapter]({{PSTACK}}/docs/harness/t3-code.md), then the current mode
    - `swarm workers`
    - `architect runners`
    - `discuss seats`
+   - `milestone builder`
+   - `milestone finder`
+   - `milestone research`
    - `interrogate reviewers`
    - `review of GPT work`
    - `review of Claude work`
