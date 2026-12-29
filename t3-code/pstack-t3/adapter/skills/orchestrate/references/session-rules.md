@@ -37,6 +37,8 @@ The lead is thread `<lead thread id>`. It checks and merges. You build one miles
 - Needed from the lead: shared files, contracts, or decisions.
 - What you did not check.
 
+In your first run, send no message: T3 Code tells the lead. In every later run, whoever started it, the user included, send this report to the lead's thread with `t3_thread_send`, mode `queue`, before you end your turn.
+
 ## Fixing review findings
 
 Reproduce each finding before you change anything. Fix a real one with a test that fails first. Answer a wrong one with the reason. Report every number.

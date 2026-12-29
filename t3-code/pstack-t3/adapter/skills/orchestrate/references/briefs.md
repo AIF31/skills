@@ -30,7 +30,7 @@ Out of scope: <what looks related and is not>
 
 You are the lead of $pstack-orchestrate. Read {{PSTACK}}/skills/orchestrate/SKILL.md, then this file, then sweep.
 Project: <path>. Working branch: <name> in <checkout>, at <sha>. Main branch: <name>.
-Sessions at once: <n>. Logins: <instances>. Reviewer: <model>, then <model>, then a fresh Claude.
+Sessions at once: <n>. Logins: <instances>. Builder: <model>. Reviewer: <model>, then <model>, then <same family>.
 Merges since the last joined review: <n>. Timed check: <id or none>.
 Waiting on the user: <nothing, or the question>.
 Next: <the next action>
@@ -54,7 +54,7 @@ End your turn with the report from rules.md. Send no message to another thread i
 
 ## Later message
 
-For findings, changes, and a requested merge. Mode `auto`.
+For findings, changes, new rules, a requested merge, and "continue" after a limit. Mode `auto`.
 
 ```
 <What to do, with commits and numbered findings.>
@@ -85,5 +85,5 @@ The reviewer brief, with these changes: the work is <SHA of the last joined revi
 - a write that can happen twice, or that one milestone does and another undoes;
 - contracts, test data, or names that two milestones understand differently;
 - a path a person follows across milestones that breaks in the middle;
-- milestones <list>, which only a model of the author's own family has reviewed: read those in full.
+- milestones <list>, which only a model of the author's own family has reviewed: read those in full, by their merge commits when they are older than this range.
 ```

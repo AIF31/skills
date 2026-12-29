@@ -43,7 +43,7 @@ T3 rules for `delegate_task`. They repeat T3's own instructions because pstack s
 - Set `clientRequestId` to `pstack-<slug>-<role>-<n>-r<round>`. Reuse it only to retry the same spawn. A new round gets a new id.
 - Stop a delegate you replace or no longer need with `task_cancel`.
 - Never make a child's checkout in the shell or in the brief. Never use `t3_thread_launch` or `create_threads` for a pstack subagent, because they make top-level threads. The one exception is the milestone sessions of `~/.agents/pstack-t3/skills/orchestrate/SKILL.md`, after the user approved their plan.
-- When a configured provider or model is unavailable, use the saved backup under Model policy and say so. The user approved that switch and the usage-limit table in [Team routing](~/.agents/pstack-t3/docs/harness/t3-team.md), and no others.
+- When a configured provider or model is unavailable, use the saved backup under Model policy and say so. The user approved that switch, the usage-limit table in [Team routing](~/.agents/pstack-t3/docs/harness/t3-team.md), and the reviewer order for milestones in the `orchestrate` skill, and no others.
 - `runtimeMode` stays unset unless the user asks for a supervised child. Narrow modes pause for human approval. They do not make a child read-only.
 
 ### Delegate header
