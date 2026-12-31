@@ -22,7 +22,6 @@
 gpt = codex/newest-sol
 gpt-docs = codex/newest-terra (smaller)
 claude = claudeAgent/newest-opus
-sonnet = claudeAgent/newest-sonnet (smaller)
 haiku = claudeAgent/newest-haiku (smaller)
 gemini = antigravity/gemini-4-neon
 mistral = mistral_vibe/deepseek-v4-1-flash-1017 (smaller)

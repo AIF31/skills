@@ -234,7 +234,7 @@ function planFor(home, wanted) {
     const keep = here.find((one) => isRight(one, entry)) ?? here.find(({ alone }) => alone);
     if (keep) kept.add(keep);
     if (keep && isRight(keep, entry)) continue;
-    steps.push(`${keep ? "change" : "add"}     ${event}: ${JSON.stringify(entry)}`);
+    steps.push(`${keep ? "change " : "add    "} ${event}: ${JSON.stringify(entry)}`);
     if (keep) {
       text = replace(text, ["hooks", event, keep.group], entry);
       for (const one of here) if (one.group === keep.group) kept.add(one);

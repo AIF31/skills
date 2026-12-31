@@ -57,7 +57,7 @@ All named models were reported available by T3 capabilities during this intervie
 | discuss seats | claude high, gpt high |
 | milestone builder | claude medium |
 | milestone finder | haiku medium |
-| milestone research | sonnet medium |
+| milestone research | claude low |
 | interrogate reviewers | gpt high, claude high |
 
 Documentation override: `gpt-docs` medium for writing/editing docs and explanations, including work otherwise routed to a broader prose role. The generated role schema and model rule include a dedicated `documentation` role.
