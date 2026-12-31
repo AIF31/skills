@@ -52,7 +52,7 @@ State is one of: waits, ready, building, checking, in review, fixing, merged, bl
 ```
 You build milestone <NN> (<name>) of <job>: <result in one sentence>.
 Start commit: <full SHA> on branch <branch>.
-Read <plan folder>/rules.md and follow it, then <plan folder>/milestones/<file>.
+Read <job folder>/rules.md and follow it, then <full path of the approved milestone file>.
 You may write only: <globs>.
 <Anything this milestone needs that neither file says.>
 End your turn with the report from rules.md. Send no message to another thread in this run.
@@ -75,7 +75,7 @@ When you finish or are blocked, send your report to thread <lead thread id> with
 You are the independent reviewer of one milestone. Do it yourself and start no subagents.
 Author: <model>. Run `git checkout --detach <head SHA>` first and stop if it fails. The work is <base SHA>..<head SHA>.
 You only read files and run git. Do not edit, install, build, run tests, or start services: a request for permission would stop you, and nobody would see it.
-Read: <plan folder>/milestones/<file>, <plan folder>/rules.md, <contracts>.
+Read: <full path of the milestone file>, <job folder>/rules.md, <contracts>.
 The lead already ran these checks: <commands and results>.
 <Second round only: earlier findings, the answers, and the commits that fix them. Check those fixes and what they touch.>
 Report only problems that give a wrong result, lose or expose data, break something else, or miss the milestone's result. For each: severity, file and line, a concrete example that fails, and the smallest fix. No style, no extra features.
@@ -85,7 +85,7 @@ End with: PASS, ISSUES, or BLOCKED, and what you did not check.
 For `shared`, the second and third line are instead:
 
 ```
-Author: <model>. The work is <base SHA>..<head SHA>. The checkout you start in is on another commit: open no project file from disk and run no `git checkout`. Read only with `git diff <base SHA>..<head SHA>`, `git show <head SHA>:<path>`, and `git grep <pattern> <head SHA>`. The files under <plan folder> you read from disk.
+Author: <model>. The work is <base SHA>..<head SHA>. The checkout you start in is on another commit: open no project file from disk and run no `git checkout`. Read only with `git diff <base SHA>..<head SHA>`, `git show <head SHA>:<path>`, and `git grep <pattern> <head SHA>`. The milestone file and rules.md you read from disk.
 You only run those Git commands and read those files. Do not edit, install, build, run tests, or start services: a request for permission would stop you, and nobody would see it.
 ```
 

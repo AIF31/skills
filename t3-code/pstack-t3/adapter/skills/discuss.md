@@ -16,11 +16,11 @@ Make `~/.agents/plans/<YYYY-MM-DD>-<slug>/` with mode 700. It stays on this comp
 
 Write `brief.md` there: the goal, the user's words verbatim, decisions already made, limits, what counts as done, paths to read, the project path, and its HEAD. Word each limit so a model can check it and read it only one way: "one line per task" must say whether it means the file or the count. Leave out what Team routing keeps out of tasks, even from the user's words, and mark where you did. Ask the user first when the goal or done is unclear.
 
-In an orchestrate job, register the folder with `node {{PSTACK}}/tools/lead.mjs discuss`.
+In an orchestrate job, register the folder with `node {{PSTACK}}/tools/lead.mjs discuss <dir> --seats <a,b>`, and `--light "<why>"` for the light discussion in step 4. The seat names are the ones in `plan-<seat>.md`. Run it again when step 2 changes who holds a seat.
 
 Record `git status --porcelain` and HEAD of the project. Compare them after every step below. If either changed, stop and tell the user.
 
-**Research before the plans.** Planning is where this job spends its thinking and tokens. A thin plan costs more later. List the questions the plans rest on: what the code does today, what a library or service allows, what each part involves. Send them out in groups, as many read-only children at once as there are groups, with the role the calling skill names, otherwise `reader`, and the brief below. Read yourself only to write those briefs, to recheck a claim that a decision rests on, and to judge something with your own eyes.
+**Research before the plans.** Planning is where this job spends its thinking and tokens. A thin plan costs more later. List the questions the plans rest on: what the code does today, what a library or service allows, what each part involves. Send them out in groups, as many read-only `delegate_task` children at once as there are groups, with `isolation: "shared"`, the role the calling skill names, otherwise `reader`, and the brief below. Read yourself only to write those briefs, to recheck a claim that a decision rests on, and to judge something with your own eyes.
 
 ```
 You answer questions for a plan. Do it yourself and start no subagents. Read-only: change nothing.
@@ -31,7 +31,7 @@ Then what a plan must not miss, and what you did not check.
 End with: DONE or BLOCKED.
 ```
 
-Save each report word for word as `research-<n>-<topic>.md`, and list them in `brief.md` under `## Research` with the claims you rechecked. Write `none: <why>` there when nothing needs research.
+Save each report word for word as `research-<n>-<topic>.md`, and list them in `brief.md` under `## Research` with the claims you rechecked. When nothing needs research, write `none: <why>` there, with a reason of 40 characters or more.
 
 ## 2. Seats
 
@@ -54,7 +54,7 @@ Save each text word for word, except what Team routing keeps out of tasks: redac
 
 ## 3. Plans
 
-Write your own plan first and run the check below on it. Then start every delegate seat at once. When you hold no seat, start them all at once.
+Write your own plan first and run the check below on it. Then start every delegate seat at once. Their files for this step are the `research-*.md`, never your plan. When you hold no seat, start them all at once.
 
 Yours is a full plan, held to the same list and the same check. An outline is not a plan, and neither is one that leaves the detail to the other seat. There is no page limit: a plan is done when a builder who never saw this discussion could build from it without asking.
 
@@ -69,11 +69,11 @@ Run `node {{PSTACK}}/tools/lead.mjs check <plan files> --project <path> --own <y
 
 ## 4. Comments and replies
 
-**Light discussion.** For a follow-up inside a running job that has no risky part, one comment step is enough, and step 5's checker is skipped. Say so and why when you register it (`--light`), and tell the user. Full plans, and comments from every seat, are never skipped.
+**Light discussion.** For a follow-up inside a running job that has no risky part, one comment step is enough, and step 5's checker is skipped. Say why when you register it, and tell the user. Full plans, and comments from every seat, are never skipped.
 
 Two rounds at most. A round has two steps, and each seat does both, you included:
 
-1. **Comment.** Read every other plan and its replies so far. Write `round-<n>-comments-<seat>.md`: either `SATISFIED`, or numbered comments. A comment names the plan, the problem, what to do instead, and the evidence. It is worth raising only if it changes what gets built, checked, or risked.
+1. **Comment.** Read every other plan and its replies so far. Write `round-<n>-comments-<seat>.md`: either `SATISFIED` alone on a line, or numbered comments. A comment names the plan, the problem, what to do instead, and the evidence. It is worth raising only if it changes what gets built, checked, or risked.
 2. **Reply.** Read the comments on your plan. Write `round-<n>-replies-<seat>.md`: answer every number with `AGREE` and the change, or `DISAGREE` and the reason. Then update `plan-<seat>.md`. Agree only when the evidence holds.
 
 Skip the replies and go to step 5 when every seat is `SATISFIED`. A comment still answered `DISAGREE` after round 2 is a disagreement.
@@ -93,10 +93,10 @@ Then a fresh delegate on a seat of another family checks it, with this brief. If
 ```
 Check <plan folder>/plan.md against every other file in that folder and against Route in {{PSTACK}}/docs/harness/t3-team.md. Do it yourself and start no subagents. Your work is read-only.
 List what changes what gets built, checked, or decided: a point missing or changed in meaning, a decision credited to the wrong seat, a task routed wrongly, a disagreement dropped or settled for the user, a detail a builder needs that a seat's plan has and plan.md and the milestone files lack. Give the file and the text for each. The lead may recommend while the choice stays open.
-Reply with FAITHFUL or the list. End with: DONE or BLOCKED.
+Reply with the word FAITHFUL alone on a line, or the list. End with DONE or BLOCKED on a line of its own.
 ```
 
-Save each checker's reply word for word as `check-<n>.md`, under lines of your own: `Task:`, `Model:`, `Family:`, and `Fallback: <reason>` when it is your own family.
+Save each checker's reply word for word as `check-<n>.md`. The file starts with plain lines of your own, with no heading or bold: `Task:`, `Model:`, `Family:`, and `Fallback: <reason>` when it is your own family.
 
 Fix what it finds, then have one new delegate check again. Fix the rest and tell the user what the last check found; anything disputed joins the disagreements.
 

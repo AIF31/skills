@@ -16,7 +16,7 @@ The user's request for this skill is their standing permission to delegate resea
 
 ## 1. Frame
 
-Once the plan folder exists, run `node {{PSTACK}}/tools/lead.mjs start`, then `lead.mjs discuss`. They turn on the checks for this thread only. `lead.mjs --help` lists every command.
+First make the plan folder as discuss step 1 says. Run `node {{PSTACK}}/tools/lead.mjs start` on it, which turns on the checks for this thread only, and create `state.md` in it from [briefs.md](references/briefs.md#state-file), with `none yet` for what is not known. `lead.mjs --help` lists every command.
 
 Find out before you ask. Look yourself only at what tells you which questions matter: the repository's own documents, its layout, and the user's files. Everything longer is research. Then ask the user in rounds: number the questions, give each a recommended answer, and ask together the ones that do not depend on each other. For something people look at, show a mock-up or a small trial before approval. Check early that you can reach the accounts, connectors, and data the job needs.
 
@@ -24,11 +24,11 @@ Find out before you ask. Look yourself only at what tells you which questions ma
 
 Research and documents get the time and tokens they need, before and after the approval: go deep, compare, and write down what was found. Put that in the brief of the child that does it.
 
-Starting from a plan the user already approved: make the plan folder as discuss step 1 says, run `lead.mjs start`, put a copy of the plan in the folder as `plan.md`, write the milestone files it lacks by the rules in step 2, show the user those files, and go to step 3. After the yes there, record it with `lead.mjs approve --external "<where the plan was approved>" --words "<their words>"`.
+Starting from a plan the user already approved: put a copy of the plan in the plan folder as `plan.md`, write the milestone files it lacks by the rules in step 2, show the user those files, and go to step 3. After the yes there, record it with `lead.mjs approve --external "<where the plan was approved>" --words "<their words>"`.
 
 ## 2. Plan
 
-Read `{{PSTACK}}/skills/discuss/SKILL.md` and follow its steps 1 to 5. Its plan folder is the only place this job keeps its records. Its milestones go to `milestone builder` sessions, whatever Team routing's Route says, so tell its checker. The combined plan adds:
+Read `{{PSTACK}}/skills/discuss/SKILL.md` and follow its steps 1 to 5. The plan folder from step 1 is the only place this job keeps its records. Its milestones go to `milestone builder` sessions, whatever Team routing's Route says, so tell its checker. The combined plan adds:
 
 - **One file per milestone**, `milestones/NN-<slug>.md`, from the template in [briefs.md](references/briefs.md#milestone-file). A milestone is one result a person can see or run, small enough for one session to finish without a compaction. Cut by result, never by layer: "a user can add an expense", not "all the rules" and later "all the screens".
 - **00 is the base**: the project's checks as one command, CI running it, shared types and contracts, and tests that can run in several worktrees at once (own ports, databases, and temporary folders). Leave out what the project already has.
@@ -53,7 +53,7 @@ Call `orchestrator_capabilities` if this thread has not yet, and resolve today's
 | Merges into the working branch | Yours, without asking |
 | Main branch, push, publish, paid credits | Always ask |
 
-After the yes, write the approval and answers in `plan.md`, and run `lead.mjs approve` with the user's words. Launches are refused without it. Create `state.md` and `log.md` from [briefs.md](references/briefs.md#state-file), and `rules.md` from [session-rules.md](references/session-rules.md) with the project's own commands and rules filled in.
+After the yes, write the approval and answers in `plan.md`, and run `lead.mjs approve --discussion <dir> --words "<their words>"`, or the form step 1 gives for a plan approved elsewhere. Launches are refused without it. Fill in `state.md`, and create `rules.md` from [session-rules.md](references/session-rules.md) with the project's own commands and rules filled in.
 
 Check first, as Team routing's Brief says, that the project's root folder is itself a Git repository with a commit. Create the working branch from the approved base, in a checkout of its own: this thread's worktree if it has one, otherwise a `git worktree add`. The user's checkout stays as it is. Then run `lead.mjs branch`.
 
@@ -65,7 +65,7 @@ When 01 is merged, show the user how to see it working, ask what to change, and 
 
 ## 5. Build, gate, merge
 
-**Launch** a milestone when a slot is free, everything it needs is merged, and the working branch passes every check. Use `t3_thread_launch` with the launch message in [briefs.md](references/briefs.md#launch-message), `notifyOnCompletion: true`, the builder's `modelSelection`, a stable `clientRequestId`, and `workspaceStrategy`: `worktree`, `baseRef` the working branch, `startFromOrigin: false`, `branch` `<slug>-NN-<name>`. Sessions join this thread's group by themselves; group only one that `t3_thread_list` shows outside it. Never start one milestone from another's unmerged branch. A lead without hooks runs `lead.mjs launched NN` after each launch.
+**Launch** a milestone when a slot is free, everything it needs is merged, and the working branch passes every check. Use `t3_thread_launch` with the launch message in [briefs.md](references/briefs.md#launch-message), `notifyOnCompletion: true`, the builder's `modelSelection`, a stable `clientRequestId`, and `workspaceStrategy`: `worktree`, `baseRef` the working branch, `startFromOrigin: false`, `branch` `<slug>-NN-<name>`. Sessions join this thread's group by themselves; group only one that `t3_thread_list` shows outside it. Never start one milestone from another's unmerged branch. A lead without hooks runs `lead.mjs launched NN --thread <id> --model <provider/model> --effort <effort>` after each launch.
 
 **Leave running sessions alone.** They stay on the commit they started from. Tell one to merge the working branch only when a contract it uses changed.
 
@@ -77,7 +77,7 @@ When 01 is merged, show the user how to see it working, ask what to change, and 
 4. **Review, always before the merge and always started by you.** One fresh `delegate_task` with the reviewer brief in [briefs.md](references/briefs.md#reviewer-brief). A Gemini reviewer uses `isolation: "shared"` and reads only through `git show`, `git diff`, and `git grep` with the SHAs: its sandbox cannot reach the repository from a worktree. It never opens files in the checkout, which is on another commit. Over about 1,500 lines, one reviewer per area.
 5. Drop findings you can show are wrong. Send the rest to the session, which fixes each with a test that fails first. A fix for something serious gets one more review. After two rounds, what is still open goes to the user.
 6. Merge with `lead.mjs merge` (`--help` lists its options). It checks the folders, wants the review and what you did and saw in the demo, merges, runs every check, undoes a merge that fails, and writes the log and task log. A failed one goes back to its session before anything starts from it. A break found after another session started from it is fixed forward, never undone, or that session's merge would bring it back.
-7. Fill in Result in the milestone file and the row in `state.md`.
+7. Fill in the section `## Result` at the end of the milestone file, and the row in `state.md`. The text above that section is what the user approved: a change there needs their yes again.
 
 **Who reviews.** The `review of <family> work` role for the author's family. When it is unavailable or out of quota, `unavailable backup`. When that is out too, a fresh agent of the author's own family, `claude` for Claude work, at the milestone's own effort: medium or high. For a joined review or another mix of authors, use Model policy's mixed-authorship rule, then a fresh agent of an author's family at high, `claude` when it is one. Never use a model marked `(smaller)`, nor another model from the same provider in its place. Do not ask: say in one line who reviews, and mark a review by the author's own family `same-family` in `state.md`. This replaces the review rows of Team routing and Model policy for milestones. When a limit stops a reviewer, confirm that the next choice can run, then cancel the stopped one before you start it, or T3 Code restarts it later and both report. When no choice can run, cancel nothing and follow "When no backup can run" in Team routing.
 
@@ -100,7 +100,7 @@ A wake that brings nothing new gets one line, not a report. While anything runs,
 
 - `rules.md` has one writer: you. A user's rule that applies to more than one milestone goes there, then to every running session as a later message. Each report lists the rules its session received; read that line. Before each merge, check that the milestone follows the rules added since it started.
 - An order from the user about how to work goes word for word into `state.md` at once.
-- **New work after approval** goes through steps 1 to 3 again for that part, research included: its own discussion folder, both plans, and `lead.mjs approve`. You do not build it yourself.
+- **New work after approval** goes through steps 1 to 3 again for that part, research included: a discussion folder of its own with its own `brief.md`, `lead.mjs discuss`, every seat's plan, and `lead.mjs approve --discussion <dir>`. The job keeps its `lead.mjs start`, `state.md`, `rules.md`, and working branch. You do not build it yourself.
 - A shared file or contract changes only through you, on the working branch.
 - When work shows that an approved decision is wrong, stop that part and ask.
 
