@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { build, check, inLinkedWorktree, link, linkInstall, tilde, write } from "../scripts/build.mjs";
 
@@ -231,6 +232,33 @@ test("orchestrate ships its templates, and only it may launch top-level threads"
   assert.ok(adapter.includes(`${resolve(paths.out)}/skills/orchestrate/SKILL.md`));
   const launches = [...result.files].filter(([path, entry]) => path.startsWith("skills/") && entry.bytes.includes("t3_thread_launch")).map(([path]) => path);
   assert.deepEqual(launches, ["skills/orchestrate/SKILL.md"]);
+});
+
+const template = (name) => readFileSync(new URL(`../adapter/skills/${name}`, import.meta.url), "utf8");
+
+test("discuss sends research out before approval and caps no plan", () => {
+  const discuss = template("discuss.md");
+  assert.doesNotMatch(discuss, /two pages|no work is delegated/);
+  assert.match(discuss, /\*\*Research before the plans\.\*\*/);
+  assert.ok(discuss.indexOf("Write your own plan first") < discuss.indexOf("start every delegate seat"));
+});
+
+test("orchestrate names every lead.mjs command it needs, and each exists", () => {
+  const help = execFileSync(process.execPath, [fileURLToPath(new URL("../adapter/tools/lead.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
+  const known = new Set([...help.matchAll(/^ *(?:lead\.mjs )?([a-z]+)\b/gm)].map(([, name]) => name));
+  const text = template("orchestrate.md") + template("discuss.md");
+  const used = new Set([...text.matchAll(/lead\.mjs ([a-z]+)\b/g)].map(([, name]) => name).filter((name) => name !== "check" || text.includes("lead.mjs check <")));
+  for (const name of used) assert.ok(known.has(name), `lead.mjs ${name} is not in --help`);
+  for (const name of ["start", "discuss", "check", "approve", "branch", "launched", "scope", "merge", "joined", "status", "stop", "allow"]) assert.ok(used.has(name), `the skills never name lead.mjs ${name}`);
+  assert.ok(template("orchestrate.md").split("\n").length <= 161);
+});
+
+test("the state template keeps the user's orders, and a Gemini reviewer reads by commit", () => {
+  const briefs = template("orchestrate/references/briefs.md");
+  const state = briefs.slice(briefs.indexOf("## State file"), briefs.indexOf("## Launch message"));
+  assert.ok(state.indexOf("How the user wants this done") < state.indexOf("| NN |"));
+  assert.match(state, /How the user wants this done/);
+  assert.match(briefs, /open no project file from disk/);
 });
 
 test("discuss is added with a manual-only launcher, and an upstream skill of that name is refused", () => {

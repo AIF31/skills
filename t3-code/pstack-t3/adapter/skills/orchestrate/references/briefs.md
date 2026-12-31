@@ -12,6 +12,9 @@ Contents: <what it includes>
 Needs: <milestones that must be merged first, or none>
 Owns: <folder globs, tests included>
 Contracts: <shared types or interfaces it uses or provides>
+Files today: <file:line of what it builds on, or none>
+Rules: <exact rules, formulas, and limits, or none>
+Decide first: <what must be settled before it starts, or none>
 Risk and effort: <normal: medium | risky: high, and why>
 Demo: <steps, and what is seen>
 Check: <command> gives <expected result>
@@ -34,6 +37,9 @@ Sessions at once: <n>. Logins: <instances>. Builder: <model>. Reviewer: <model>,
 Merges since the last joined review: <n>. Timed check: <id or none>.
 Waiting on the user: <nothing, or the question>.
 Next: <the next action>
+
+How the user wants this done (their words, newest last, at most 10 lines):
+- <order>
 
 | NN | Thread | Login | Effort | Branch | State | Commit | Run | Review |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -63,7 +69,7 @@ When you finish or are blocked, send your report to thread <lead thread id> with
 
 ## Reviewer brief
 
-`delegate_task`, `role: "review"`, `isolation: "worktree"`, async.
+`delegate_task`, `role: "review"`, async, with `isolation: "worktree"`, or `"shared"` for a Gemini reviewer.
 
 ```
 You are the independent reviewer of one milestone. Do it yourself and start no subagents.
@@ -75,6 +81,15 @@ The lead already ran these checks: <commands and results>.
 Report only problems that give a wrong result, lose or expose data, break something else, or miss the milestone's result. For each: severity, file and line, a concrete example that fails, and the smallest fix. No style, no extra features.
 End with: PASS, ISSUES, or BLOCKED, and what you did not check.
 ```
+
+For `shared`, the second and third line are instead:
+
+```
+Author: <model>. The work is <base SHA>..<head SHA>. The checkout you start in is on another commit: open no project file from disk and run no `git checkout`. Read only with `git diff <base SHA>..<head SHA>`, `git show <head SHA>:<path>`, and `git grep <pattern> <head SHA>`. The files under <plan folder> you read from disk.
+You only run those Git commands and read those files. Do not edit, install, build, run tests, or start services: a request for permission would stop you, and nobody would see it.
+```
+
+When your own checkout is a Git worktree, a Gemini reviewer cannot run Git in it either: paste the output of `git diff <base SHA>..<head SHA>` into the brief.
 
 ## Joined review brief
 

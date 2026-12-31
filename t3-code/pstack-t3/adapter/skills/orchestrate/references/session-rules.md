@@ -12,7 +12,7 @@ The lead is thread `<lead thread id>`. It checks and merges. You build one miles
 
 ## Working
 
-- Do the work yourself. Start no agents and no threads. The lead arranges the review.
+- Do the work yourself. For finding and reading you may start read-only native subagents on a smaller model. Start no other agents and no threads. The lead arranges the review.
 - Write only in your milestone's folders and their tests. For a shared file or contract, go on with the rest and ask in your report. Stop early only when nothing else can advance.
 - Write the test of a rule first, with a small example worked out by hand.
 - Build nothing the milestone does not ask for.
