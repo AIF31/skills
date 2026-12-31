@@ -52,7 +52,7 @@ architect runners: gpt high, claude high
 discuss seats: claude high, gpt high
 milestone builder: claude medium
 milestone finder: haiku medium
-milestone research: sonnet medium
+milestone research: claude low
 interrogate reviewers: gpt high, claude high
 review of GPT work: claude high
 review of Claude work: gpt high
