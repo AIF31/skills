@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { tempDir } from "./temp.mjs";
 
 const tool = (name) => fileURLToPath(new URL(`../adapter/tools/${name}`, import.meta.url));
 const run = (name, args, env = {}) => spawnSync(process.execPath, [tool(name), ...args], { encoding: "utf8", env: { ...process.env, ...env } });
 
 function repo() {
-  const dir = mkdtempSync(join(tmpdir(), "pstack-scope-"));
+  const dir = tempDir("pstack-scope-");
   const git = (...args) => execFileSync("git", ["-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args], { encoding: "utf8" }).trim();
   git("init", "-q");
   const commit = (changes) => {
@@ -79,12 +79,23 @@ test("scope check never passes when it cannot run", () => {
   assert.match(reversed.stderr, /not an ancestor/);
 });
 
+test("scope check with --end-state looks at the difference only, and still at the worktree", () => {
+  const r = repo();
+  r.commit({ "passing.txt": "x\n" });
+  r.git("rm", "-q", "passing.txt");
+  const head = r.commit({ "src/a.ts": "b\n" });
+  assert.equal(scope(r, head, "--allow", "src/**").status, 1);
+  assert.equal(scope(r, head, "--allow", "src/**", "--end-state").status, 0);
+  writeFileSync(join(r.dir, "left behind.txt"), "x\n");
+  assert.equal(scope(r, head, "--allow", "src/**", "--end-state", "--worktree", r.dir).status, 1);
+});
+
 const PART = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
 const TASK = { partId: PART, project: "Maestría", provider: "mistral_vibe", model: "deepseek-v4-1-flash-1017", effort: "high", lead: "claude", type: "test", result: "accepted", firstTry: true, tries: 1, takeover: false, reviewIssues: 0, outsideEdits: 0, minutes: 2 };
 
 function log() {
-  const env = { PSTACK_TASK_LOG: join(mkdtempSync(join(tmpdir(), "pstack-log-")), "log.jsonl") };
+  const env = { PSTACK_TASK_LOG: join(tempDir("pstack-log-"), "log.jsonl") };
   return { env, add: (changes = {}) => run("task-log.mjs", ["add", JSON.stringify({ ...TASK, ...changes })], env) };
 }
 

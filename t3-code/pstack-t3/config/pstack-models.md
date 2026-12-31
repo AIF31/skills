@@ -22,7 +22,6 @@
 gpt = codex/newest-sol
 gpt-docs = codex/newest-terra (smaller)
 claude = claudeAgent/newest-opus
-sonnet = claudeAgent/newest-sonnet (smaller)
 haiku = claudeAgent/newest-haiku (smaller)
 gemini = antigravity/gemini-4-neon
 mistral = mistral_vibe/deepseek-v4-1-flash-1017 (smaller)
@@ -52,7 +51,7 @@ architect runners: gpt high, claude high
 discuss seats: claude high, gpt high
 milestone builder: claude medium
 milestone finder: haiku medium
-milestone research: sonnet medium
+milestone research: claude low
 interrogate reviewers: gpt high, claude high
 review of GPT work: claude high
 review of Claude work: gpt high

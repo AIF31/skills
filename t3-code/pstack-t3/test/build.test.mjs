@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { chmodSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { build, check, inLinkedWorktree, link, linkInstall, tilde, write } from "../scripts/build.mjs";
+import { tempDir } from "./temp.mjs";
 
 function put(root, path, body) {
   mkdirSync(join(root, path, ".."), { recursive: true });
@@ -12,7 +14,7 @@ function put(root, path, body) {
 }
 
 function fixture({ extraTerm = "" } = {}) {
-  const root = mkdtempSync(join(tmpdir(), "pstack-t3-up-"));
+  const root = tempDir("pstack-t3-up-");
   put(root, "scripts/generate-pstack-harness-trees.mjs", `const TERMS = [\n  { key: "\`Task\`", re: /x/ },\n  { key: '\`environment: "cloud"\`', re: /y/ },${extraTerm}\n];\n`);
   put(root, "pstack/plugin.json", JSON.stringify({ name: "pstack", version: "9.9.9" }));
   put(root, "pstack/LICENSE", "MIT\n");
@@ -34,7 +36,7 @@ function fixture({ extraTerm = "" } = {}) {
 }
 
 function scratch() {
-  const dir = mkdtempSync(join(tmpdir(), "pstack-t3-out-"));
+  const dir = tempDir("pstack-t3-out-");
   return { out: join(dir, "out"), models: join(dir, "models.md"), agentsSkills: join(dir, "agents"), claudeSkills: join(dir, "claude"), dir };
 }
 
@@ -231,6 +233,33 @@ test("orchestrate ships its templates, and only it may launch top-level threads"
   assert.ok(adapter.includes(`${resolve(paths.out)}/skills/orchestrate/SKILL.md`));
   const launches = [...result.files].filter(([path, entry]) => path.startsWith("skills/") && entry.bytes.includes("t3_thread_launch")).map(([path]) => path);
   assert.deepEqual(launches, ["skills/orchestrate/SKILL.md"]);
+});
+
+const template = (name) => readFileSync(new URL(`../adapter/skills/${name}`, import.meta.url), "utf8");
+
+test("discuss sends research out before approval and caps no plan", () => {
+  const discuss = template("discuss.md");
+  assert.doesNotMatch(discuss, /two pages|no work is delegated/);
+  assert.match(discuss, /\*\*Research before the plans\.\*\*/);
+  assert.ok(discuss.indexOf("Write your own plan first") < discuss.indexOf("start every delegate seat"));
+});
+
+test("orchestrate names every lead.mjs command it needs, and each exists", () => {
+  const help = execFileSync(process.execPath, [fileURLToPath(new URL("../adapter/tools/lead.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
+  const known = new Set([...help.matchAll(/^ *(?:lead\.mjs )?([a-z]+)\b/gm)].map(([, name]) => name));
+  const text = template("orchestrate.md") + template("discuss.md");
+  const used = new Set([...text.matchAll(/lead\.mjs ([a-z]+)\b/g)].map(([, name]) => name).filter((name) => name !== "check" || text.includes("lead.mjs check <")));
+  for (const name of used) assert.ok(known.has(name), `lead.mjs ${name} is not in --help`);
+  for (const name of ["start", "discuss", "check", "approve", "branch", "launched", "scope", "merge", "joined", "status", "stop", "allow"]) assert.ok(used.has(name), `the skills never name lead.mjs ${name}`);
+  assert.ok(template("orchestrate.md").split("\n").length <= 161);
+});
+
+test("the state template keeps the user's orders, and a Gemini reviewer reads by commit", () => {
+  const briefs = template("orchestrate/references/briefs.md");
+  const state = briefs.slice(briefs.indexOf("## State file"), briefs.indexOf("## Launch message"));
+  assert.ok(state.indexOf("How the user wants this done") < state.indexOf("| NN |"));
+  assert.match(state, /How the user wants this done/);
+  assert.match(briefs, /open no project file from disk/);
 });
 
 test("discuss is added with a manual-only launcher, and an upstream skill of that name is refused", () => {

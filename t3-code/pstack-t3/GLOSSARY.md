@@ -37,6 +37,9 @@ One model's place in a panel or a discussion.
 Seats that each plan the same job, then comment and reply, before the user approves one plan.
 _Avoid_: Council, debate
 
+**Light discussion**:
+A discussion of a part that is not risky inside a running job, with full plans and one comment step, without replies or a checker.
+
 **Milestone**:
 One result a person can see or run, built in one T3 session on its own branch and merged by the lead.
 
