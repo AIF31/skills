@@ -322,7 +322,8 @@ function lineCount(path) {
   return text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
 }
 
-const within = (root, path) => !/^\.\.(\/|$)/.test(relative(root, path));
+// True when a path is the root folder or in it. Both absolute.
+export const within = (root, path) => !/^\.\.(\/|$)/.test(relative(root, path));
 
 // References like src/a.ts:12 or src/a.ts:12-20 outside fenced code. URLs and <placeholders> are skipped.
 function references(text, projects, folder) {
