@@ -339,13 +339,18 @@ function gitLines(dir, ...args) {
 function branchAfter(dir, rest) {
   const dashes = rest.findIndex(({ text }) => text === "--");
   if (dashes >= 0 && dashes < rest.length - 1) return undefined;
-  if (rest.some(({ text }) => /^(-d|--detach)$/.test(text))) return "unknown";
   const [to, ...more] = rest.filter(({ text }) => text === "-" || !text.startsWith("-"));
-  const creates = rest.some(({ text }) => /^(-[bBcC]|--create|--force-create|--orphan)$/.test(text));
+  const exists = (name) => gitLines(dir, "rev-parse", "-q", "--verify", name).length > 0;
+  if (rest.some(({ text }) => /^(-d|--detach)$/.test(text))) return !to?.known || to.text === "-" || exists(`${to.text}^{commit}`) ? "unknown" : undefined;
+  const long = rest.map(({ text }) => /^--(?:create|force-create|orphan)=(.+)$/.exec(text)?.[1]).find(Boolean);
+  if (long) return `refs/heads/${long}`;
+  const creates = rest.some(({ text }) => /^(-[a-zA-Z]*[bBcC]|--create|--force-create|--orphan)$/.test(text));
+  // Git refuses to create a branch that exists, except with -B, -C, or --force-create.
+  const isNew = creates && !rest.some(({ text }) => /^(-[a-zA-Z]*[BC]|--force-create)$/.test(text));
   if (more.length > 0 && !creates) return undefined;
   if (!to?.known || to.text === "-") return to && "unknown";
   const ref = `refs/heads/${to.text}`;
-  return creates || gitLines(dir, "rev-parse", "-q", "--verify", ref).length > 0 ? ref : undefined;
+  return (isNew ? !exists(ref) : creates || exists(ref)) ? ref : undefined;
 }
 
 function mergeProblems(event, job) {

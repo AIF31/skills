@@ -62,6 +62,7 @@ function assertInstalled(file, program) {
     assert.equal(entry.hooks[0].type, "command");
     assert.equal(entry.hooks[0].timeout, 10);
     assert.ok(entry.hooks[0].command.includes(OURS));
+    assert.doesNotMatch(entry.hooks[0].command, /^\w+=/, "fish and csh cannot read that");
   }
 }
 

@@ -633,6 +633,12 @@ test("status says whether the hooks are installed for this login", () => {
   assert.match(status(), /Hooks: installed in/);
   put(join(lib.leadsFolder(), "errors.log"), "first\nlast one\n");
   assert.match(status(), /Last hook error: last one/);
+
+  const codex = job({ lead: "codex", seat: "none", thread: "codex-status" });
+  const ofCodex = () => passes(run("lead.mjs", ["status"], { ...codex.env, CODEX_HOME: config }));
+  assert.match(ofCodex(), /Hooks: not installed in/);
+  put(join(config, "hooks.json"), "sh ~/.agents/pstack-t3/tools/lead-hook.sh");
+  assert.match(ofCodex(), /Hooks: installed in/);
 });
 
 // ---- What the hook uses ----
