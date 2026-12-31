@@ -465,7 +465,7 @@ const COMMANDS = {
       console.log("\n| Plan | Bytes | Parts | Parts with a check | References that open | References that do not |\n| --- | --- | --- | --- | --- | --- |");
       for (const { name, bytes, parts, partsWithCheck, resolved, unresolved } of reports) console.log(`| ${name} | ${bytes} | ${parts} | ${partsWithCheck} | ${resolved} | ${unresolved.length} |`);
       if (reports.some(({ missing }) => missing.length > 0)) {
-        console.log('\nFull form: "### Part <id>: <name>" or "### NN <name>", then lines that start with Goal:, Files:, Needs:, Detail:, Check:, Risk:. Milestone form: the template in briefs.md.');
+        console.log('\nFull form: "### Part <id>: <name>" or "### NN <name>", then lines that start with Goal:, Files:, Needs:, Detail:, Check:, Risk:. After a label only nothing, ", words" or " (words)" before the colon, and a space after it. Milestone form: the template in briefs.md.');
         process.exitCode = 1;
       }
     },

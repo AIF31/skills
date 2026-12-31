@@ -159,11 +159,13 @@ export const insideGlobs = (path, globs) => globs.some((glob) => globToRegExp(gl
 
 const linesOf = (text) => text.split(/\r?\n/);
 const says = (text) => /[\p{L}\p{N}]/u.test(text);
-const withoutCode = (text) => text.replace(/`[^`]+`/g, "x");
+// A code span: as many backticks at its end as at its start, and any other number inside it.
+const CODE_SPAN = /(?<!`)(`+)(?!`)([\s\S]+?)(?<!`)\1(?!`)/g;
+const withoutCode = (text, instead = "x") => outsideFences(linesOf(text), instead).join("\n").replace(CODE_SPAN, instead);
 const isBlank = (text) => !says(withoutCode(text).replace(/<[^<>]*>/g, ""));
 
-// The same lines, with those of fenced code emptied, so nothing in an example counts as structure.
-function outsideFences(lines) {
+// The same lines, with those of fenced code emptied, so nothing in an example counts as structure. `instead` takes the place of the first.
+function outsideFences(lines, instead = "") {
   let fence = null;
   return lines.map((line) => {
     const mark = /^\s*(?:[-*+]\s+)?(`{3,}|~{3,})(.*)$/.exec(line);
@@ -173,19 +175,20 @@ function outsideFences(lines) {
     }
     if (!mark || mark[2].includes("`")) return line;
     fence = mark[1];
-    return "";
+    return instead;
   });
 }
 
-// The text under each label. "Goal:", "- **Goal:**" and "Detail, the hook:" all count; in a list only "Goal:", "Goal, x:" and "Goal (x):" do.
+// The text under each label. "Goal:", "- **Goal:**", "Goal, the hook:" and "Goal (the hook):" are labels; "Goal of this:" and "Goal:x" are prose.
 function fieldsOf(lines, labels) {
   const names = [...labels].sort((a, b) => b.length - a.length).join("|");
-  const label = new RegExp(`^(\\s+|\\s*(?:[-*+]|\\d+[.)])\\s+)?(?:\\*\\*|__)?(${names})(?![\\w-])(?:\\*\\*|__)?([^:]*):(.*)$`);
+  const label = new RegExp(`^\\s*(?:(?:[-*+]|\\d+[.)])\\s+)?(\\*\\*|__)?(${names})((?:\\*\\*|__)?(?:\\s*,[^:]*|\\s*\\([^()]*\\))?(?:\\*\\*|__)?)\\s*:(.*)$`);
   const found = {};
   let current;
   outsideFences(lines).forEach((shown, i) => {
-    const hit = label.exec(shown);
-    if (hit && (!hit[1] || /^\s*([,(]|$)/.test(hit[3]))) (found[(current = hit[2])] ??= []).push(hit[4].replace(/^\s*(\*\*|__)/, ""));
+    const [, bold, name, words, rest] = label.exec(shown) ?? [];
+    const value = bold && !words.includes(bold) && rest.startsWith(bold) ? rest.slice(2) : rest;
+    if (name && (value !== rest || /^(\s|$)/.test(rest))) (found[(current = name)] ??= []).push(value);
     else if (current) found[current].push(lines[i]);
   });
   return Object.fromEntries(Object.entries(found).map(([key, value]) => [key, value.join("\n").trim()]));
@@ -193,8 +196,8 @@ function fieldsOf(lines, labels) {
 
 function checkLineProblem(value, wordsAreEnough) {
   if (/<[^<>\s][^<>]*>/.test(withoutCode(value))) return "Check still has a <placeholder> (put real angle brackets in backticks)";
-  const command = /(`+)[^`]+\1([\s\S]*)/.exec(value);
-  if (command && says(command[2])) return undefined;
+  const [, after, ...moreCode] = withoutCode(value, "\0").split("\0");
+  if (moreCode.length > 0 || says(after ?? "")) return undefined;
   if (wordsAreEnough) return /\S\s+gives\s+\S/.test(value) ? undefined : "Check must read `<command> gives <result>`";
   return "Check needs a command in backticks and its expected result after it";
 }
@@ -229,11 +232,12 @@ const expandBraces = (glob) => {
 // A folder named without a star stands for everything in it.
 function globsIn(owns) {
   if (/^\W*none\b/i.test(owns)) return [];
-  const quoted = [...owns.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
-  const items = quoted.length > 0 ? quoted : (owns.replace(/^\s*[-*+]\s+/gm, "").match(/(?:\{[^{}]*\}|[^,;\n{}])+/g) ?? []);
+  const text = owns.replace(/\{[^{}]*\}/g, (braces) => braces.replace(/\s+/g, "")).replace(/^\s*(`{3,}|~{3,})[^`\n]*$/gm, "").replace(/^\s*[-*+]\s+/gm, "");
+  const quoted = [...text.matchAll(CODE_SPAN)].map((match) => match[2]);
+  const items = [...quoted, text.replace(CODE_SPAN, " ` ")].flatMap((part) => part.match(/(?:\{[^{}]*\}|[^,;\n{}])+/g) ?? []);
   // In "src/a/** with its tests", only the first word is a path.
   const globs = items.flatMap((item) => (/\s/.test(item.trim()) ? item.split(/\s+/).filter((word) => /[/*]|\.\w/.test(word)) : [item.trim()])).map((glob) => glob.replace(/\.$/, ""));
-  return globs.filter(Boolean).flatMap(expandBraces).flatMap((glob) => (/[*/]$/.test(glob) ? [glob] : [glob, `${glob}/**`]));
+  return globs.filter((glob) => /[\p{L}\p{N}*]/u.test(glob)).flatMap(expandBraces).flatMap((glob) => (/[*/]$/.test(glob) ? [glob] : [glob, `${glob}/**`]));
 }
 
 // Reads one milestone file: number, name, hash, owned globs, risk, what its form lacks, and whether its result is written.
@@ -384,6 +388,7 @@ export function checkPlan(file, job) {
       problems.push(...missing.map((line) => (isMilestone ? line : `${basename(path)}: ${line}`)));
     }
   } else ({ parts, problems } = loose ? looseParts(linesOf(text)) : strictParts(linesOf(text)));
+  if (milestones.length > 0 && !isMilestone && isBlank(text.replace(/^#.*$/gm, ""))) problems.unshift(`${name} is empty. Say what the milestones add up to, in what order, and what was decided`);
   if (loose && text.trim().length < SEAT_PLAN_MINIMUM) problems.unshift(`${text.trim().length} characters is a pointer or an outline, not a plan: at least ${SEAT_PLAN_MINIMUM}`);
 
   const all = [text, ...milestones.map((path) => splitAtResult(readFileSync(path, "utf8")).above.join("\n"))];

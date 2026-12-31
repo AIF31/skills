@@ -200,9 +200,7 @@ test("a reference past the end of its file does not resolve; URLs and placeholde
 test("a milestone file from the briefs.md template passes check once its blanks are filled", () => {
   const { project, folder } = job({ start: false });
   const briefs = readFileSync(new URL("../adapter/skills/orchestrate/references/briefs.md", import.meta.url), "utf8");
-  let template = /## Milestone file\s+```\n([\s\S]*?)\n```/.exec(briefs)[1];
-  // Until the template in briefs.md has these three lines, they are added here.
-  for (const label of ["Files today", "Rules", "Decide first"]) if (!template.includes(`\n${label}:`)) template = template.replace("\nRisk and effort:", `\n${label}: <${label}>\nRisk and effort:`);
+  const template = /## Milestone file\s+```\n([\s\S]*?)\n```/.exec(briefs)[1];
   const path = put(join(folder, "milestones/03-sign-in.md"), template);
   const empty = run("lead.mjs", ["check", path, "--project", project]);
   refuses(empty, /missing or empty: Result, Contents, Needs, Owns, Contracts, Files today, Rules, Decide first, Risk and effort, Demo, Out of scope/);
@@ -221,11 +219,44 @@ test("a plan.md whose parts are milestones is checked through its milestone file
   refuses(run("lead.mjs", ["check", join(folder, "plan.md"), "--project", project]), /02-import\.md: missing or empty: Demo/);
 });
 
+test("an empty plan.md does not pass because milestone files exist", () => {
+  const { project, folder } = job({ start: false });
+  discussion(folder, { milestones: { "01": { "Files today": "src/a.ts:1" } } });
+  const plan = join(folder, "plan.md");
+  passes(run("lead.mjs", ["check", plan, "--project", project]));
+  for (const text of ["", "\n \n", "# Plan\n", "<to be written>\n"]) refuses(run("lead.mjs", ["check", put(plan, text), "--project", project]), /  - plan\.md is empty/);
+});
+
+test("only a label with nothing, a comma or brackets before its colon starts a field", () => {
+  const { project, folder } = job({ start: false });
+  const check = (from, to) => run("lead.mjs", ["check", put(join(folder, "plan.md"), FULL_PLAN.replace(from, to)), "--project", project]);
+  const files = "Files: `src/a.ts`";
+  for (const prose of ["Files touched include `src/a.ts:1`", "Files touched include: src/a.ts", "Files:src/a.ts", "- Files touched: src/a.ts"]) refuses(check(files, prose), /Part 1: missing or empty: Files$/m);
+  assert.match(check(files, "Files touched: x").stdout, /Full form: .*nothing, ", words" or " \(words\)" before the colon, and a space after it/);
+  for (const label of ["Files, all new: src/a.ts", "Files (all new): src/a.ts", "Files (see src/a.ts:1): src/a.ts", "**Files:** src/a.ts", "**Files:**src/a.ts", "**Files**: src/a.ts", "**Files, all new**: src/a.ts", "__Files__ (new): src/a.ts", "1. **Files:** src/a.ts", "Files:\nsrc/a.ts"]) passes(check(files, label));
+  const owns = (contracts, text = "src/a/**") => lib.readMilestone(put(join(folder, "milestones/01-a.md"), milestoneText("01", { Contracts: contracts, Owns: text }))).owns;
+  assert.deepEqual(owns("the row type.\nOwns is checked in `src/db.ts:12`"), ["src/a/**"]);
+  assert.deepEqual(owns("none", "**/*.sql"), ["**/*.sql", "**/*.sql/**"]);
+});
+
+test("a check with code of several backticks or fenced code is read as Markdown reads it", () => {
+  const { project, folder } = job({ start: false });
+  const check = (text) => run("lead.mjs", ["check", put(join(folder, "plan.md"), FULL_PLAN.replace("Check: `npm test` passes with 3 new tests.", `Check: ${text}`)), "--project", project]);
+  const [two, fence] = ["``", "```"];
+  for (const text of [`${two} echo \`date\` <x> ${two} prints the date`, `\n${fence}\necho \`date\` <x>\n${fence}\nprints the date`, `\n${fence}sh\necho '${fence}' <x>\n${fence}${fence}\nprints it`, "`npm test`: `0 failures`"]) passes(check(text));
+  for (const text of [`${two}echo \`date\` now${two}`, `\n${fence}\necho \`date\` now\n${fence}`, `\n${fence}\necho '${fence}' now\n${fence}`]) refuses(check(text), /Part 1: Check needs a command in backticks and its expected result/);
+  refuses(check(`${two}a \` b${two} gives <result>`), /Check still has a <placeholder>/);
+});
+
 test("owned folders are read from backticks, lists, braces and plain folder names", () => {
   const { folder } = job({ start: false });
   const owns = (text) => lib.readMilestone(put(join(folder, "milestones/01-a.md"), milestoneText("01", { Owns: text }))).owns;
   assert.deepEqual(owns("`src/a/**` with its tests, `test/a.test.ts`"), ["src/a/**", "test/a.test.ts", "test/a.test.ts/**"]);
   assert.deepEqual(owns("src/{a,b}/** (tests included)"), ["src/a/**", "src/b/**"]);
+  for (const text of ["src/{a, b}/**", "`src/{a, b}/**`", "``src/{a, b}/**`` with its tests"]) assert.deepEqual(owns(text), ["src/a/**", "src/b/**"]);
+  assert.deepEqual(owns("`src/a/**`, test/a.test.ts"), ["src/a/**", "test/a.test.ts", "test/a.test.ts/**"]);
+  assert.deepEqual(owns("(`src/a/**`), and `test/a/**`; docs/*"), ["src/a/**", "test/a/**", "docs/*"]);
+  assert.deepEqual(owns("\n```text\nsrc/a/**\ntest/b/**\n```"), ["src/a/**", "test/b/**"]);
   assert.deepEqual(owns("\n- src/a/\n- app/(auth)/**"), ["src/a/", "app/(auth)/**"]);
   assert.deepEqual(owns("none"), []);
   assert.ok(lib.insideGlobs("src/a/deep/x.ts", owns("src/a")));
