@@ -198,7 +198,7 @@ test("after a compaction only the reread and lead.mjs pass; a Read that failed o
   await hook.starts("compact");
   const heredoc = `cat <<EOF > src/a.ts\nx\nEOF`;
   await all([
-    ...["npm test", "ls", `ls ${SKILL}`, `cat ${SKILL} /etc/hosts`, `cat ${SKILL}; npm test`, `cat ${SKILL} | sh`, `cat ${SKILL} > src/a.ts`, `cat ${SKILL}\nnpm test`, `cat ${SKILL} & npm test`, `cat "$X"`, `cat ~/.agents/*/SKILL.md`, `sed -n '1w src/a.ts' ${SKILL}`, `sed -n 1p -i ${SKILL}`, `sed -i 1p ${SKILL}`, `X=1 cat ${SKILL}`, `cat '${SKILL}`, heredoc, "",
+    ...["npm test", "ls", `ls ${SKILL}`, `cat ${SKILL} /etc/hosts`, `cat ${SKILL}; npm test`, `cat ${SKILL} | sh`, `cat ${SKILL} > src/a.ts`, `cat ${SKILL}\nnpm test`, `cat ${SKILL} & npm test`, `cat "$X"`, `cat ~/.agents/*/SKILL.md`, `sed -n '1w src/a.ts' ${SKILL}`, `sed -n 1p -i ${SKILL}`, `sed -i 1p ${SKILL}`, `X=1 cat ${SKILL}`, `cat '${SKILL}`, heredoc, "", `cat ${SKILL} << /dev/null\n$(rm x)\n/dev/null`, `node ${LEAD} status << /dev/null\nx\n/dev/null`,
       `node ${LEAD} status && rm x`, `node ${LEAD} status; rm x`, `node ${LEAD} status | tee x`, `node ${LEAD} status\nrm x`, `node ${LEAD} status & rm x`, `node ${LEAD} status > src/a.ts`, `node ${LEAD} status >& x`, `node ${LEAD} status $(rm x)`, `node ${LEAD} status "\`rm x\`"`, `node ${LEAD} status <(rm x)`, `node -r ./x.js ${LEAD} status`, `./node ${LEAD} status`, `node ./lead.mjs status`, `node lead.mjs status`, `cd /tmp && rm x`, `cd $(rm x)`, "cd() { rm x; }; cd"].map((command) => [hook.bash(command), command]),
     [hook.before("WebSearch", { query: "x" }), "WebSearch"],
     [hook.edit(state), "an edit in the plan folder"],
@@ -219,6 +219,13 @@ test("after a compaction only the reread and lead.mjs pass; a Read that failed o
   refusedBy("reread")(await hook.bash("npm test"));
   await hook.ran(`cat ${SKILL}`);
   pass(await hook.bash("npm test"));
+
+  await hook.starts("compact");
+  await hook.ran(`tail -n 5 ${SKILL}`, { stdout: "Error handling: as the user said\n", stderr: "", interrupted: false });
+  pass(await hook.bash("npm test"), "a file whose text starts with Error");
+  await hook.starts("compact");
+  await hook.after("Read", { file_path: "~/.agents/pstack-t3/skills/orchestrate/SKILL.md" }, { type: "text", file: {} });
+  pass(await hook.bash("npm test"), "a path with ~");
 });
 
 test("a discarded background session does not lock the live one, and an adopted one gets its state", async () => {
@@ -249,12 +256,12 @@ test("git merge and cherry-pick on the working branch are refused, also through 
   b.git("worktree", "add", "-q", side, "other");
   const elsewhere = { cwd: b.root };
   await all([
-    ...["git merge x", "git cherry-pick abc", "git merge --no-ff x", "npm test && git merge x", "echo a; git merge x", "true\ngit merge x", "(cd src && git merge x)", "if git merge x; then echo a; fi", "echo $(git merge x)", "echo `git merge x`", "git -c user.name=t merge x", '"git" merge "$SHA" -m "$(cat <<\'EOF\'\nit\'s here\nEOF\n)"', "cat <<'EOF'\nit's text\nEOF\ngit merge x", "git merge x # --abort", "git checkout src/a.ts && git merge x", "git -C . merge x", `cd ${side} && cd ${b.project} && git merge x`, "GIT_EDITOR=true git merge x"].map((command) => [hook.bash(command), command]),
+    ...["git merge x", "git cherry-pick abc", "git merge --no-ff x", "npm test && git merge x", "echo a; git merge x", "true\ngit merge x", "(cd src && git merge x)", "if git merge x; then echo a; fi", "echo $(git merge x)", "echo `git merge x`", "git -c user.name=t merge x", '"git" merge "$SHA" -m "$(cat <<\'EOF\'\nit\'s here\nEOF\n)"', "cat <<'EOF'\nit's text\nEOF\ngit merge x", "git merge x # --abort", "git checkout src/a.ts && git merge x", "git checkout other src/a.ts && git merge x", "cat <<EOF\n$(git merge x)\nEOF", "cat <<-EOF\n\tsay \"`git merge x`\"\n\tEOF", "git -C . merge x", `cd ${side} && cd ${b.project} && git merge x`, "GIT_EDITOR=true git merge x"].map((command) => [hook.bash(command), command]),
     ...[`git -C ${b.project} merge x`, `cd ${b.project} && git merge x`, `cd ${b.project}\ngit cherry-pick x`, `cd "${b.root}/project"; git merge x`, `git -C ${b.root} -C project merge x`].map((command) => [hook.bash(command, elsewhere), command]),
     [hook.bash(`git -C ${b.project} merge x`, { cwd: side }), "from a worktree"],
   ], refusedBy("merge"));
   await all([
-    ...["git merge --abort", "git merge --continue", "git cherry-pick --quit", "git merge-base a b", "git mergetool", "git log --merges", 'git commit -m "then git merge x"', "git commit -m 'a; git merge x'", "git commit -F - <<EOF\ngit merge x\nEOF", 'echo "a\ngit merge x"', "echo git merge x", "# git merge x", `git -C ${side} merge work`, `cd ${side} && git merge work`, "git checkout other && git merge work", "git switch -c new && git merge x", `node ${LEAD} merge 01 --head x`, 'cd "$DIR" && git merge x', "git merge x && echo 'open", "f() { git merge x; }", `git -C ${tmpdir()} merge x`].map((command) => [hook.bash(command), command]),
+    ...["git merge --abort", "git merge --continue", "git cherry-pick --quit", "git merge-base a b", "git mergetool", "git log --merges", 'git commit -m "then git merge x"', "git commit -m 'a; git merge x'", "git commit -F - <<EOF\ngit merge x\nEOF", "cat <<'EOF'\n$(git merge x)\nEOF", "cat <<EOF\n\\$(git merge x) \\`git merge x\\`\nEOF", 'echo "a\ngit merge x"', "echo git merge x", "# git merge x", `git -C ${side} merge work`, `cd ${side} && git merge work`, "git checkout other && git merge work", "git switch -c new && git merge x", `node ${LEAD} merge 01 --head x`, 'cd "$DIR" && git merge x', "git merge x && echo 'open", "f() { git merge x; }", `git -C ${tmpdir()} merge x`].map((command) => [hook.bash(command), command]),
     [hook.bash("git merge work", { cwd: side }), "another branch"],
   ], pass);
 
@@ -356,7 +363,7 @@ test("a failed launch records nothing", async () => {
   const hook = hookOf(b);
   const path = join(b.folder, "milestones/01-import.md");
   const before = errors().length;
-  for (const response of ['{"code":"project_not_found","message":"no"}', "Error: no", { isError: true, content: [{ type: "text", text: "no" }] }, undefined, "{}"]) await hook.didT3("t3_thread_launch", launchOf(path), response);
+  for (const response of ['{"code":"project_not_found","message":"no"}', "Error: no", { isError: true, content: [{ type: "text", text: "no" }] }, { isError: true, content: [{ type: "text", text: '{"error":"duplicate","threadId":"mcp:launch:1"}' }] }, undefined, "{}"]) await hook.didT3("t3_thread_launch", launchOf(path), response);
   await hook.didT3("create_threads", { threads: [{ prompt: path }] }, '{"code":"failed"}');
   await hook.didT3("t3_thread_launch", launchOf("no milestone"), LAUNCHED);
   assert.deepEqual(b.job().milestones, {});
@@ -366,10 +373,12 @@ test("a failed launch records nothing", async () => {
 test("before the first approval a project edit is refused each time; later one in an open discussion or another's milestone is refused once and then passes, in the project and in the working branch's checkout", async () => {
   const early = job();
   const first = hookOf(early);
+  symlinkSync(early.project, join(HOME, "early"));
   for (let i = 0; i < 2; i++) assert.match(await first.edit(join(early.project, "src/a.ts")), /nothing in the project changes before the user approves the plan/);
   await all([
     [first.before("Write", { file_path: "src/new/b.ts", content: "" }), "a relative path"],
     [first.before("NotebookEdit", { notebook_path: join(early.project, "n.ipynb") }), "a notebook"],
+    [first.edit("~/early/src/a.ts"), "a path with ~"],
     [first.before("MultiEdit", { file_path: join(early.project, "src/a.ts") }), "MultiEdit"],
   ], refusedBy("edit"));
   await all([[first.edit(join(early.folder, "plan.md")), "the plan folder"], [first.edit(join(early.root, "throwaway/x.ts")), "a throwaway folder"], [first.edit(`${early.project}-2/x.ts`), "a neighbour"]], pass);
@@ -498,6 +507,17 @@ test("a Codex event with its own tool names is matched by session id", async () 
   await hook.didT3("t3_thread_launch", launch, { content: [{ type: "text", text: '{"threadId":"mcp:launch:9"}' }] });
   const { provider, model, effort, threadId } = j.job().milestones["01"];
   assert.deepEqual([provider, model, effort, threadId], ["codex", "sol", "medium", "mcp:launch:9"]);
+
+  // Two Codex leads at once, and a Claude record that knows the same session.
+  const second = job({ lead: "codex", seat: "none", thread: "mcp:codex%3A2" });
+  lib.updateSession(second.thread, "codex-2", () => {});
+  const both = hookOf(second, { session: "codex-2", env: {}, codex: true });
+  assert.ok((await both.starts("compact")).includes(second.folder));
+  refusedBy("reread")(await both.bash("npm test"));
+  pass(await hook.bash("npm test"), "the first lead goes on");
+  const claude = job({ thread: "a-claude-lead" });
+  lib.updateSession(claude.thread, "codex-2", () => {});
+  refusedBy("reread")(await both.bash("npm test"));
 
   // A Claude lead's session is never matched without its thread id, because lead.mjs could not run there.
   job({ thread: "claude-lead" });

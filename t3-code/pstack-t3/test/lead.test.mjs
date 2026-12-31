@@ -642,7 +642,9 @@ test("allow opens each gate once and leaves a line in log.md", () => {
   for (const gate of lib.GATES) passes(j.lead("allow", gate, "--reason", "it misread me"));
   assert.equal(lib.takeAllow(j.thread, "merge"), true);
   assert.equal(lib.takeAllow(j.thread, "merge"), false);
-  assert.equal(lib.takeAllow(j.thread, "edit"), true);
+  assert.equal(lib.takeAllow(j.thread, "edit", "merge"), false);
+  assert.equal(lib.takeAllow(j.thread, "edit", "plan"), true, "edit was not used up by the call before");
+  assert.equal(lib.takeAllow(j.thread, "plan"), false);
   refuses(j.lead("allow", "all", "--reason", "x"), /there is no gate "all"/);
   assert.match(j.log(), /allow merge: it misread me/);
   assert.match(passes(j.lead("status")), /Uses of allow:\n  - .*allow reread/);

@@ -33,7 +33,7 @@ const unreadable = () => {
 
 // The simple commands in a shell command, those inside ( ), $( ) and backticks included, each as {words, redirects, cwd}.
 // A word is {text, known}; known is false when the shell still changes it. cwd follows each cd, and is undefined when that is not certain.
-// Throws when the command cannot be read with certainty. Heredoc bodies are skipped.
+// Throws when the command cannot be read with certainty. Of a heredoc only the commands inside its text count.
 function readShell(source, startIn) {
   const commands = [];
   let i = 0;
@@ -107,11 +107,15 @@ function readShell(source, startIn) {
       if (take(/#[^\n]*/y)) continue;
       if (take(/\n/y)) {
         end("\n");
-        for (const { mark, indented } of heredocs) {
+        for (const { mark, indented, quoted } of heredocs) {
+          let body = "";
           while (i < source.length) {
             const [, line] = take(/([^\n]*)(?:\n|$)/y);
             if ((indented ? line.replace(/^\t+/, "") : line) === mark) break;
+            body += `${line}\n`;
           }
+          // The shell runs $( ) and backticks in the body, as in double quotes, unless the mark is quoted.
+          if (!quoted && /\$\(|`/.test(body)) commands.push(...readShell(`: "${body.replace(/"/g, "")}"`, cwd));
         }
         heredocs = [];
         continue;
@@ -124,9 +128,10 @@ function readShell(source, startIn) {
       }
       const redirect = take(/(\d+|&)?(<<<|<<-?|<>|<&|>>|>&|>\||<|>)[ \t]*/y);
       if (redirect) {
+        const from = i;
         const target = source[i] === "(" ? unreadable() : readWord(cwd);
         redirects.push({ from: redirect[1], operator: redirect[2], target: target.text });
-        if (/^<<-?$/.test(redirect[2])) heredocs.push({ mark: target.text, indented: redirect[2] === "<<-" });
+        if (/^<<-?$/.test(redirect[2])) heredocs.push({ mark: target.text, indented: redirect[2] === "<<-", quoted: /['"\\]/.test(source.slice(from, i)) });
         continue;
       }
       const separator = take(/&&|\|\||\|&|[;&|]/y);
@@ -171,7 +176,7 @@ function gitCall(args, cwd) {
   return { dir: cwd, subcommand: args[i]?.known ? args[i].text : undefined, rest: args.slice(i + 1) };
 }
 
-const writesNothing = ({ operator, target }) => target === "/dev/null" || (/^[<>]&$/.test(operator) && /^(\d+|-)$/.test(target));
+const writesNothing = ({ operator, target }) => (target === "/dev/null" && !operator.startsWith("<<")) || (/^[<>]&$/.test(operator) && /^(\d+|-)$/.test(target));
 
 // The commands of a Bash call, or undefined when they cannot be read with certainty.
 function commandsOf(event) {
@@ -189,15 +194,18 @@ const toolOf = (event) => String(event.tool_name ?? "").replace(/^mcp__t3[-_]cod
 
 const launchesIn = (tool, input) => (tool === "t3:t3_thread_launch" ? [{ text: input.message, target: input.modelSelection }] : (input.threads ?? []).map((thread) => ({ text: thread?.prompt, target: thread?.target })));
 
+// The path a tool was given, with ~ and relative paths written out.
+const fullPath = (event, path) => resolve(event.cwd ?? "/", path.replace(/^~(?=\/|$)/, homedir()));
+
 const pathOf = (event) => {
   const path = event.tool_input?.file_path ?? event.tool_input?.notebook_path ?? event.tool_input?.path;
-  return typeof path === "string" ? resolve(event.cwd ?? "/", path) : undefined;
+  return typeof path === "string" ? fullPath(event, path) : undefined;
 };
 
 function editedPaths(event, tool) {
   if (["Edit", "Write", "MultiEdit", "NotebookEdit"].includes(tool)) return [pathOf(event)].filter(Boolean);
   if (tool !== "apply_patch") return [];
-  return [...String(event.tool_input?.command).matchAll(/^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm)].map((match) => resolve(event.cwd ?? "/", match[1].trim()));
+  return [...String(event.tool_input?.command).matchAll(/^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm)].map((match) => fullPath(event, match[1].trim()));
 }
 
 // ---- After a compaction ----
@@ -315,10 +323,12 @@ function gitLines(dir, ...args) {
 // The branch that a git checkout or switch goes to, "unknown", or undefined when it only takes files.
 function branchAfter(dir, rest) {
   if (rest.some(({ text }) => text === "--")) return undefined;
-  const to = rest.find(({ text }) => text === "-" || !text.startsWith("-"));
+  const [to, ...more] = rest.filter(({ text }) => text === "-" || !text.startsWith("-"));
+  const creates = rest.some(({ text }) => /^-[bBcC]$/.test(text));
+  if (more.length > 0 && !creates) return undefined;
   if (!to?.known || to.text === "-") return to && "unknown";
   const ref = `refs/heads/${to.text}`;
-  return rest.some(({ text }) => /^-[bBcC]$/.test(text)) || gitLines(dir, "rev-parse", "-q", "--verify", ref).length > 0 ? ref : undefined;
+  return creates || gitLines(dir, "rev-parse", "-q", "--verify", ref).length > 0 ? ref : undefined;
 }
 
 function mergeProblems(event, job) {
@@ -404,7 +414,7 @@ function onPreToolUse(event, record, job) {
   else problems.push(...editProblems(event, tool, record, job));
 
   // Passes are used up only when they open every gate that this call meets.
-  const refused = problems.find(({ gate }) => !record.allow?.[gate]) ?? problems.find(({ gate }) => !takeAllow(record.threadId, gate));
+  const refused = problems.find(({ gate }) => !record.allow?.[gate]) ?? (problems.length > 0 && !takeAllow(record.threadId, ...problems.map(({ gate }) => gate)) ? problems[0] : undefined);
   if (!refused) return readingReminder(event, tool, record, job);
   if (refused.warn) updateSession(record.threadId, event.session_id, (session) => void session.warned.push(...refused.warn));
   return { permissionDecision: "deny", permissionDecisionReason: `pstack lead: ${refused.text} Misread? ${LEAD_COMMAND} allow ${refused.gate} --reason "<why>"` };
@@ -428,11 +438,13 @@ function hasFailed(response) {
   const answer = answerOf(response);
   if (response?.isError || response?.is_error || answer?.is_error || answer?.error || answer?.interrupted) return true;
   if (answer?.exit_code ?? answer?.exitCode ?? answer?.metadata?.exit_code) return true;
-  const text = typeof answer === "string" ? answer : (answer?.output ?? answer?.stdout);
+  // Only a plain text mixes the program's own errors with what it read.
+  const text = typeof answer === "string" ? answer : answer?.output;
   return /^\s*(<tool_use_error>|Error\b|(process exited with|exit) code:? [1-9]|(cat|head|tail|sed): )/i.test(String(text ?? ""));
 }
 
 function recordLaunches(event, tool, record, job) {
+  if (hasFailed(event.tool_response)) return;
   const answer = answerOf(event.tool_response);
   const threads = tool === "t3:create_threads" ? (answer?.threads ?? []) : [answer];
   launchesIn(tool, event.tool_input ?? {}).forEach(({ text, target }, i) => {

@@ -68,7 +68,7 @@ export function allRecords() {
 }
 
 // The record that knows this session id. For Codex, whose hooks do not get the T3 thread id.
-export const recordOfSession = (sessionId) => allRecords().find((record) => Object.hasOwn(record.sessions ?? {}, sessionId)) ?? null;
+export const recordOfSession = (sessionId) => allRecords().find((record) => record.lead === "codex" && Object.hasOwn(record.sessions ?? {}, sessionId)) ?? null;
 
 // Creates or replaces a record. False when the lock stayed taken.
 export const writeRecord = (record) => withLock(recordPath(record.threadId), 200, () => writeJson(recordPath(record.threadId), record));
@@ -109,10 +109,10 @@ export function owes(record, sessionId) {
 }
 
 // Uses up the one pass that `lead.mjs allow <gate>` gave. True when there was one.
-export function takeAllow(threadId, gate) {
+export function takeAllow(threadId, ...gates) {
   return updateRecord(threadId, (record) => {
-    if (!record.allow?.[gate]) return false;
-    delete record.allow[gate];
+    if (!gates.every((gate) => record.allow?.[gate])) return false;
+    for (const gate of gates) delete record.allow[gate];
   });
 }
 
