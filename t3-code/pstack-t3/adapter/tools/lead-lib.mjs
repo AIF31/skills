@@ -22,6 +22,9 @@ function writeJson(path, value) {
   renameSync(draft, path);
 }
 
+// Blocks this process for a while.
+export const pause = (ms) => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
 // Runs the work while holding <path>.lock. Returns false, without running it, when the lock stays taken.
 function withLock(path, waitMs, work) {
   const lock = `${path}.lock`;
@@ -36,7 +39,7 @@ function withLock(path, waitMs, work) {
     const age = Date.now() - (statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
     if (age > LOCK_STALE_MS) rmSync(lock, { recursive: true, force: true });
     else if (Date.now() >= end) return false;
-    else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    else pause(10);
   }
   try {
     work();
@@ -123,12 +126,14 @@ export function readJob(folder) {
   }
 }
 
-// Changes job.json under its lock and returns it. change(job) edits it in place; job is null when there is no file yet and change must return one.
+// Changes job.json under its lock and returns it. change(job) edits it in place, or returns false to write nothing; job is null when there is no file yet and change must return one.
 export function updateJob(folder, change) {
   let job;
   const done = withLock(jobPath(folder), 5000, () => {
     job = readJob(folder);
-    job = change(job) ?? job;
+    const changed = change(job);
+    if (changed === false) return;
+    job = changed ?? job;
     writeJson(jobPath(folder), job);
   });
   if (!done) throw new Error(`${jobPath(folder)} is in use. Try again`);
@@ -137,6 +142,9 @@ export function updateJob(folder, change) {
 
 // The approval in force for each milestone: a Map from "NN" to the last entry of job.approvals.
 export const approvalsOf = (job) => new Map(job.approvals.map((approval) => [approval.milestone, approval]));
+
+// Every folder that can hold a plan of this job: its own, those of its discussions, and those of plans approved elsewhere.
+export const planFolders = (jobFolder, job) => [...new Set([jobFolder, ...job.discussions.map(({ dir }) => dir), ...job.approvals.map(({ path }) => dirname(dirname(path)))])];
 
 function globToRegExp(glob) {
   const pattern = glob.replace(/^\.\//, "").replace(/\/$/, "/**");
@@ -277,8 +285,7 @@ export function discussionsNamed(text, job) {
 // The milestone files of this job that a text names by full path, in order. The first is the one a launched thread builds.
 // Each is {path, milestone, state}; state is "approved", "changed" since its approval, "unapproved" or "missing".
 export function milestonesNamed(text, jobFolder, job) {
-  const folders = [...new Set([jobFolder, ...job.discussions.map(({ dir }) => dir)])];
-  const files = new RegExp(`(?<![\\w.-])(?:${folders.map(escape).join("|")})/milestones/[^\\s/\`"'<>()]+?\\.md(?![\\w-])`, "g");
+  const files = new RegExp(`(?<![\\w.-])(?:${planFolders(jobFolder, job).map(escape).join("|")})/milestones/[^\\s/\`"'<>()]+?\\.md(?![\\w-])`, "g");
   const named = new Set([...expandHome(text).matchAll(files)].map((match) => match[0]));
   return [...named].map((path) => {
     if (!existsSync(path)) return { path, milestone: undefined, state: "missing" };

@@ -8,7 +8,7 @@ import { appendFileSync, closeSync, existsSync, mkdtempSync, openSync, readdirSy
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { GATES, allRecords, approvalsOf, checkPlan, leadsFolder, milestoneFiles, readJob, readMilestone, readRecord, removeRecord, researchProblem, updateJob, updateRecord, writeRecord } from "./lead-lib.mjs";
+import { GATES, allRecords, approvalsOf, checkPlan, leadsFolder, milestoneFiles, pause, planFolders, readJob, readMilestone, readRecord, removeRecord, researchProblem, updateJob, updateRecord, writeRecord } from "./lead-lib.mjs";
 
 const TOOL = "lead.mjs";
 const HOOK = "pstack-t3/tools/lead-hook.sh";
@@ -16,12 +16,14 @@ const FAMILY = { claude: "claude", codex: "gpt" };
 const SESSION = { claude: "CLAUDE_CODE_SESSION_ID", codex: "CODEX_THREAD_ID" };
 const JOINED_EVERY = 3;
 const STALE_DAYS = 30;
+const MERGE_LOCK = /^merge-(\d+)\.lock$/;
 
 class Refusal extends Error {}
 const refuse = (message) => {
   throw new Refusal(message);
 };
 const refuseAll = (problems) => problems.length > 0 && refuse(problems.join("\n  "));
+const blanks = (options, ...names) => names.filter((name) => options[name] !== undefined && !options[name].trim()).map((name) => `${name} is empty`);
 const now = () => new Date().toISOString();
 const oneLine = (text) => text.replace(/\s+/g, " ").trim();
 const short = (sha) => sha.slice(0, 9);
@@ -96,11 +98,15 @@ const mergesOnBranch = (git, job) => git.lines("rev-list", "--first-parent", "--
 
 // Where a milestone's work starts, and the merge that already brought it in, if any.
 function placeOf(git, job, milestone, head) {
+  const earlier = (base, merge) => {
+    const other = job.merges.find((entry) => entry.merge === merge && entry.milestone !== milestone);
+    return other ? refuse(`${short(head)} is already recorded as milestone ${other.milestone}. Give the head of ${milestone}'s own work`) : { base, merge };
+  };
   const tip = git.commit(`refs/heads/${job.workingBranch}`);
   if (!git.isAncestor(head, tip)) return { base: git("merge-base", tip, head) };
   const merged = mergesOnBranch(git, job).find(([, , ...heads]) => heads.includes(head));
-  if (merged) return { base: git("merge-base", merged[1], head), merge: merged[0] };
-  if (job.milestones[milestone]?.selfBuilt) return { base: job.baseCommit, merge: head };
+  if (merged) return earlier(git("merge-base", merged[1], head), merged[0]);
+  if (job.milestones[milestone]?.selfBuilt) return earlier(job.baseCommit, head);
   return refuse(`${short(head)} is already on ${job.workingBranch} without a merge of its own. If you built ${milestone} yourself, run ${TOOL} launched ${milestone} --self-built first`);
 }
 
@@ -142,16 +148,15 @@ const hasLine = (word, text) => new RegExp(`^\\W*${word}\\W*$`, "m").test(text);
 
 function checkerProblem(path, lead) {
   const lines = {};
-  for (const line of contentsOf(path).split("\n").filter((text) => text.trim())) {
-    const [, label, value] = /^\s*(Task|Model|Family|Fallback):\s*(.*)$/.exec(line) ?? [];
-    if (!label) break;
-    if (/\w/.test(value.replace(/<[^<>]*>/g, ""))) lines[label] = value.trim();
-  }
+  const says = (text) => /[\p{L}\p{N}]/u.test(text.replace(/<[^<>]*>/g, ""));
+  const [header, reply] = /^((?:\s*(?:Task|Model|Family|Fallback):.*(?:\r?\n|$))*)([\s\S]*)$/.exec(contentsOf(path)).slice(1);
+  for (const [, label, value] of header.matchAll(/^\s*(\w+):(.*)$/gm)) if (says(value)) lines[label] = value.trim();
   const name = basename(path);
   if (!existsSync(path)) return `${name} is missing: have a fresh delegate of another family check plan.md, and save its reply word for word`;
   const missing = ["Task", "Model", "Family"].filter((label) => !lines[label]);
   if (missing.length > 0) return `${name} must start with the lines Task:, Model:, Family:. Missing: ${missing.join(", ")}`;
-  const word = /^\w*/.exec(lines.Family.toLowerCase())[0];
+  if (!says(reply)) return `${name} has no reply under its header lines. Save the checker's reply there, word for word`;
+  const word = /[a-z]+/.exec(lines.Family.toLowerCase())?.[0];
   if ((FAMILY[word] ?? word) === FAMILY[lead] && !lines.Fallback) return `${name} is from your own family. Use another one, or add a line "Fallback: <reason>" when no other can run`;
   return undefined;
 }
@@ -238,6 +243,34 @@ function approve(options) {
 
 // ---- The merge gate ----
 
+function isRunning(pid) {
+  try {
+    return process.kill(pid, 0);
+  } catch (error) {
+    return error.code !== "ESRCH";
+  }
+}
+
+// One merge at a time in a job, for as long as its check takes. Each run puts down a file named after its own process, then looks for others.
+// So of two runs at least one sees the other, and a file left by a dead process can be removed by anyone: no live run ever owns it.
+// Runs that start together may all step back; they try again after a random pause.
+function withMergeLock(folder, work) {
+  const mine = join(folder, `merge-${process.pid}.lock`);
+  const others = () => readdirSync(folder).map((name) => MERGE_LOCK.exec(name)?.[1]).filter((pid) => pid && Number(pid) !== process.pid);
+  try {
+    for (const end = Date.now() + 200; ; ) {
+      writeFileSync(mine, "", { mode: 0o600 });
+      const running = others().find((pid) => isRunning(Number(pid)) || rmSync(join(folder, `merge-${pid}.lock`), { force: true }));
+      if (!running) return work();
+      rmSync(mine, { force: true });
+      if (Date.now() >= end) refuse(`another merge of this job is running (process ${running}). Wait until it ends, then run this again. If that process is no ${TOOL}, delete ${join(folder, `merge-${running}.lock`)} first`);
+      pause(5 + Math.random() * 40);
+    }
+  } finally {
+    rmSync(mine, { force: true });
+  }
+}
+
 function runCheck(job) {
   const dir = mkdtempSync(join(tmpdir(), "pstack-lead-"));
   const path = join(dir, "output");
@@ -290,6 +323,7 @@ function logTask(job, milestone, options, launch, outside, rounds, issues) {
   if (result.status !== 0) console.log(`The merge stands, but the task log refused its entry for ${milestone}: ${oneLine(result.stderr)}`);
 }
 
+// Runs under the merge lock, so job.json and Git stay as they are read here.
 function merge(options, [value]) {
   const { folder, job } = myJob();
   const milestone = milestoneNumber(value);
@@ -304,7 +338,7 @@ function merge(options, [value]) {
   const minutes = options["--minutes"];
   const approval = approvalsOf(job).get(milestone);
   const launch = { ...job.milestones[milestone], ...(options["--model"] && modelOf(options["--model"])), ...(options["--effort"] && { effort: options["--effort"] }) };
-  const problems = [];
+  const problems = blanks(options, "--review", "--reviewer", "--effort");
   if (demo.length < 15) problems.push("--demo must say what you did and what you saw, in 15 characters or more");
   if (minutes !== undefined && !/^\d+(\.\d+)?$/.test(minutes)) problems.push(`--minutes is a number, not "${minutes}"`);
   if (git.branch() !== job.workingBranch) problems.push(`${job.checkout} is on ${git.branch()}, not on ${job.workingBranch}`);
@@ -331,17 +365,13 @@ function merge(options, [value]) {
   const check = runCheck(job);
   if (!check.passed) refuse(`the project's checks fail after the merge: ${job.check}\n${check.tail}\n${undoMerge(git, job, made.before, made.merge)}`);
 
-  let isNew;
   const sameFamily = Boolean(options["--same-family"]);
   const after = updateJob(folder, (current) => {
-    isNew = !current.merges.some((entry) => entry.milestone === milestone && entry.merge === made.merge);
-    if (!isNew) return;
     launch.partId ??= randomUUID();
     current.milestones[milestone] = { ...current.milestones[milestone], ...launch };
     current.reviews.push({ milestone, commit: reviewed, task: options["--review"], model: options["--reviewer"], sameFamily, issues, at: now() });
     current.merges.push({ milestone, head, merge: made.merge, reviewed, demo, ...(unreviewed && { unreviewed }), ...(outside > 0 && { acceptedOutside: accepted }), at: now() });
   });
-  if (!isNew) return console.log(`already merged: ${milestone} at ${short(made.merge)}`);
   log(folder, `merged ${milestone} ${name} at ${short(made.merge)}, reviewed by ${options["--reviewer"]}${sameFamily ? " (same-family)" : ""} at ${short(reviewed)}. Demo: ${demo}${unreviewed ? `. After the review: ${unreviewed}` : ""}${outside > 0 ? `. ${outside} outside files accepted: ${accepted}` : ""}`);
   if (!launch.selfBuilt) logTask(job, milestone, options, launch, outside, rounds, issues);
 
@@ -366,7 +396,7 @@ function status() {
   print("Open discussions", job.discussions.filter((entry) => !entry.approvedAt).map((entry) => `${entry.dir}, seats ${entry.seats.join(", ")}${entry.light ? `, light: ${entry.light}` : ""}`));
 
   const approvals = approvalsOf(job);
-  const files = [...new Set([folder, ...job.discussions.map(({ dir }) => dir)])].flatMap(milestoneFiles).map(readMilestone);
+  const files = planFolders(folder, job).flatMap(milestoneFiles).map(readMilestone);
   const rows = new Map(files.filter(({ path }) => ![...approvals.values()].some((entry) => entry.path === path)).map((file) => [file.path, `${file.milestone ?? "?"}: not approved, ${file.path}`]));
   for (const [milestone, approval] of approvals) {
     const file = files.find(({ path }) => path === approval.path);
@@ -503,6 +533,7 @@ const COMMANDS = {
     run(options, [value]) {
       const { folder, job } = myJob();
       const milestone = milestoneNumber(value);
+      refuseAll(blanks(options, "--thread", "--effort"));
       if (!approvalsOf(job).has(milestone)) refuse(`milestone ${milestone} has no approval`);
       const launch = { ...(options["--model"] && modelOf(options["--model"])), ...(options["--effort"] && { effort: options["--effort"] }), ...(options["--thread"] && { threadId: options["--thread"] }) };
       updateJob(folder, (current) => {
@@ -529,7 +560,7 @@ const COMMANDS = {
     needs: { "--head": "<sha>", "--review": "<task id>", "--reviewer": "<model>", "--reviewed": "<sha>", "--issues": "<n>", "--rounds": "<n>", "--demo": '"<what you did and saw>"' },
     may: { "--worktree": "<dir>", "--same-family": "", "--accept-outside": '"<reason>"', "--unreviewed": '"<what changed after the review>"', "--minutes": "<n>", "--model": "<provider/model>", "--effort": "<effort>" },
     about: "The whole merge gate: scope check, review, merge, the project's checks, undo when they fail, records, log.md, task log. --rounds: how often the work went back. Run it again if it was cut off: it never merges or records twice",
-    run: merge,
+    run: (...given) => withMergeLock(myJob().folder, () => merge(...given)),
   },
   joined: {
     args: "",
@@ -538,6 +569,7 @@ const COMMANDS = {
     about: "Records a joined review of the working branch up to that commit",
     run(options) {
       const { folder, job } = myJob();
+      refuseAll(blanks(options, "--task", "--reviewer"));
       const git = gitOf(job);
       const commit = git.commit(options["--head"]);
       if (!git.isAncestor(commit, `refs/heads/${job.workingBranch}`)) refuse(`${short(commit)} is not on ${job.workingBranch}`);
@@ -583,12 +615,12 @@ const COMMANDS = {
       if (!record) return console.log("this thread leads no job: nothing to stop");
       const reason = options["--force"]?.trim();
       if (reason === "") refuse("--force needs the reason");
-      if (reason) {
-        if (existsSync(record.jobFolder)) log(record.jobFolder, `stopped with --force: ${reason}`);
-      } else refuseAll(leftToDo(myJob().job).map((text, i) => (i === 0 ? `not finished:\n  ${text}` : text)));
+      if (reason && existsSync(record.jobFolder)) log(record.jobFolder, `stopped with --force: ${reason}`);
+      const job = reason ? undefined : readJob(record.jobFolder);
+      if (job) refuseAll(leftToDo(job).map((text, i) => (i === 0 ? `not finished:\n  ${text}` : text)));
       removeRecord(record.threadId);
       syncCodexMarker();
-      console.log(`you no longer lead ${record.jobFolder}. The folder and its job.json stay`);
+      console.log(`you no longer lead ${record.jobFolder}. ${job === null ? "Its job.json was already gone, so nothing was checked" : "The folder and its job.json stay"}`);
     },
   },
 };

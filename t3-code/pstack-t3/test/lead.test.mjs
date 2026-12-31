@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -344,6 +344,42 @@ test("a seat with no open comments needs no reply file; a gpt checker does not c
   passes(approve());
 });
 
+test("a checker file needs another family, however it is written, and a reply under its header", () => {
+  const j = job();
+  discussion(j.folder);
+  passes(j.lead("discuss", j.folder, "--seats", "claude,neon"));
+  const approve = () => j.lead("approve", "--discussion", j.folder, "--words", "yes");
+  const header = (family) => `Task: task-1\nModel: opus\nFamily: ${family}\n`;
+  for (const family of ["`claude`", "**Claude**", '"claude"', "_claude_", "claude5"]) {
+    put(join(j.folder, "check-1.md"), `${header(family)}\nFAITHFUL\n`);
+    refuses(approve(), /check-1\.md is from your own family/);
+  }
+  put(join(j.folder, "check-1.md"), `${header("`gemini`")}\n1. A decision is missing.\n`);
+  for (const reply of ["", "\n---\n", "\n<the reply, word for word>\n"]) {
+    put(join(j.folder, "check-2.md"), `${header("gemini")}${reply}`);
+    refuses(approve(), /check-2\.md has no reply under its header lines/);
+  }
+  put(join(j.folder, "check-2.md"), `${header("gemini")}\nFAITHFUL\n`);
+  passes(approve());
+});
+
+test("a plan approved outside a discussion is found by its files", () => {
+  const j = job();
+  const elsewhere = join(j.root, "elsewhere");
+  put(join(elsewhere, "plan.md"), "Builds on src/a.ts:1.\n");
+  const path = put(join(elsewhere, "milestones/01-import.md"), milestoneText("01"));
+  passes(j.lead("approve", "--external", "in another thread", "--discussion", elsewhere, "--words", "yes"));
+  const named = () => lib.milestonesNamed(`Read ${path}.`, j.folder, j.job()).map(({ milestone, state }) => [milestone, state]);
+  assert.deepEqual(named(), [["01", "approved"]]);
+  assert.match(passes(j.lead("status")), /01: approved, outside a discussion/);
+  put(path, milestoneText("01", { Contents: "more" }));
+  assert.deepEqual(named(), [["01", "changed"]]);
+  assert.match(passes(j.lead("status")), /01: CHANGED since its approval/);
+  put(join(elsewhere, "milestones/02-new.md"), milestoneText("02"));
+  assert.match(passes(j.lead("status")), /02: not approved/);
+  assert.deepEqual(lib.planFolders(j.folder, j.job()), [j.folder, elsewhere]);
+});
+
 test("approve takes a plan from elsewhere, and a seat that was unavailable", () => {
   const j = job();
   put(join(j.folder, "plan.md"), "Builds on src/a.ts:1.\n");
@@ -497,6 +533,34 @@ test("merge works with no launch record when model and effort are given, and ref
   assert.deepEqual([taskLog().at(-1).provider, taskLog().at(-1).model], ["mistral_vibe", "deep"]);
 });
 
+test("work that is recorded for one milestone is not recorded for another", () => {
+  const b = building({ "00": { Owns: "src/**" }, "01": {}, "02": {}, "03": { Owns: "src/**" } });
+  for (const number of ["01", "02"]) b.launched(number);
+  for (const number of ["00", "03"]) passes(b.lead("launched", number, "--self-built"));
+  const built = b.commit({ "src/base.ts": "x\n" });
+  passes(b.merge("00", built));
+  const head = b.build("one", { "src/one/x.ts": "x\n" });
+  passes(b.merge("01", head));
+  const before = [b.job(), b.log(), b.tip(), taskLog().length];
+  refuses(b.merge("02", head), /is already recorded as milestone 01\. Give the head of 02's own work/);
+  refuses(b.lead("scope", "02", "--head", head), /already recorded as milestone 01/);
+  refuses(b.merge("03", built), /already recorded as milestone 00/);
+  assert.deepEqual([b.job(), b.log(), b.tip(), taskLog().length], before);
+});
+
+test("a blank reviewer, review, task or effort is refused before anything is merged", () => {
+  const b = building();
+  const head = b.build("one", { "src/one/x.ts": "x\n" });
+  for (const [option, value] of [["--review", ""], ["--reviewer", "  "], ["--effort", " "]]) refuses(b.merge("01", head, "--model", "p/m", "--effort", "low", option, value), new RegExp(`${option} is empty`));
+  refuses(b.lead("launched", "01", "--model", "p/m", "--effort", " "), /--effort is empty/);
+  assert.equal(b.tip(), b.base);
+  assert.deepEqual(b.job().reviews, []);
+  const joined = (task, reviewer) => b.lead("joined", "--head", b.base, "--task", task, "--reviewer", reviewer);
+  refuses(joined("", "neon"), /--task is empty/);
+  refuses(joined("t", " "), /--reviewer is empty/);
+  assert.equal(b.job().joined, null);
+});
+
 test("a review of the base or older is refused", () => {
   const b = building();
   b.launched("01");
@@ -562,18 +626,81 @@ test("stop refuses while commits have no review, and --force writes the reason",
   assert.equal(lib.readRecord(b.thread), null);
 });
 
+test("a job whose job.json is gone can be stopped", () => {
+  const j = job();
+  rmSync(join(j.folder, "job.json"));
+  assert.match(j.lead("status").stderr, /has no job\.json\. Run lead\.mjs stop, then lead\.mjs start/);
+  assert.match(passes(j.lead("stop")), /job\.json was already gone, so nothing was checked/);
+  assert.equal(lib.readRecord(j.thread), null);
+  passes(j.lead(...j.startArgs));
+});
+
+// The project check fails when two of them overlap, so it also catches two merges that hold the lock together.
+const ALONE = "mkdir ../busy && sleep 1 && rmdir ../busy";
+const mergesAtOnce = (b, ...calls) => Promise.all(calls.map(([number, head]) => new Promise((done) => {
+  const args = ["merge", number, "--head", head, "--review", "t", "--reviewer", "neon", "--reviewed", head, "--issues", "0", "--rounds", "0", "--demo", "opened it and saw three rows"];
+  const child = spawn(process.execPath, [tool("lead.mjs"), ...args], { env: { ...process.env, ...b.env } });
+  let stdout = "";
+  child.stdout.on("data", (text) => (stdout += text));
+  child.on("close", (status) => done({ status, stdout, stderr: "", waits: /REFUSED: another merge of this job is running \(process \d+\)\. Wait .* run this again/.test(stdout) }));
+})));
+const noLock = (b) => assert.deepEqual(readdirSync(b.folder).filter((name) => name.includes("lock")), []);
+
 test("the same merge started twice at once is made and recorded once", async () => {
-  const b = building({ "01": {} }, "sleep 0.5");
+  const b = building({ "01": {} }, ALONE);
   b.launched("01");
   const head = b.build("one", { "src/one/x.ts": "x\n" });
   const before = taskLog().length;
-  const args = ["merge", "01", "--head", head, "--review", "t", "--reviewer", "neon", "--reviewed", head, "--issues", "0", "--rounds", "0", "--demo", "opened it and saw three rows"];
-  const start = () => new Promise((done) => spawn(process.execPath, [tool("lead.mjs"), ...args], { env: { ...process.env, ...b.env } }).on("close", done));
-  const first = start();
-  while (b.tip() === b.base) await new Promise((done) => setTimeout(done, 20));
-  assert.deepEqual(await Promise.all([first, start()]), [0, 0]);
+  const results = await mergesAtOnce(b, ["01", head], ["01", head], ["01", head]);
+  assert.deepEqual(results.map(({ status, waits }) => [status, waits]).sort(), [[0, false], [1, true], [1, true]], results.map(say).join("\n"));
+  assert.match(passes(b.merge("01", head)), /already merged/);
   assert.equal(b.git("rev-list", "--merges", "--count", "work"), "1");
   assert.deepEqual([b.job().merges.length, b.job().reviews.length, taskLog().length - before], [1, 1, 1]);
+  noLock(b);
+});
+
+test("the same merge started twice at once with a failing check is undone and never recorded", async () => {
+  const b = building({ "01": {} }, `${ALONE}; false`);
+  b.launched("01");
+  const head = b.build("one", { "src/one/x.ts": "x\n" });
+  const results = await mergesAtOnce(b, ["01", head], ["01", head]);
+  assert.deepEqual(results.map(({ status }) => status), [1, 1]);
+  assert.equal(results.filter(({ waits }) => waits).length, 1);
+  assert.equal(results.filter(({ stdout }) => /The merge was undone/.test(stdout)).length, 1, results.map(say).join("\n"));
+  assert.deepEqual([b.tip(), b.git("status", "--porcelain"), b.job().merges], [b.base, "", []]);
+  noLock(b);
+});
+
+test("two milestones merged at once do not undo or build on each other", async () => {
+  const b = building({ "01": {}, "02": { Owns: "src/two/**" } }, `${ALONE} && test ! -e src/two/broken.ts`);
+  for (const number of ["01", "02"]) b.launched(number);
+  const calls = [["01", b.build("one", { "src/one/x.ts": "x\n" })], ["02", b.build("two", { "src/two/broken.ts": "x\n" })]];
+  const results = await mergesAtOnce(b, ...calls);
+  assert.equal(results.filter(({ waits }) => waits).length, 1, results.map(say).join("\n"));
+  const final = results.map((result, i) => (result.waits ? b.merge(...calls[i]) : result));
+  passes(final[0]);
+  refuses(final[1], /The merge was undone/);
+  assert.deepEqual(b.job().merges.map(({ milestone, merge }) => [milestone, merge]), [["01", b.tip()]]);
+  assert.equal(b.git("rev-list", "--merges", "--count", "work"), "1");
+  noLock(b);
+});
+
+test("a merge lock is taken over only when its process is gone, by one run at a time", async () => {
+  const b = building({ "01": {}, "02": { Owns: "src/two/**" } }, ALONE);
+  for (const number of ["01", "02"]) b.launched(number);
+  const calls = [["01", b.build("one", { "src/one/x.ts": "x\n" })], ["02", b.build("two", { "src/two/x.ts": "x\n" })]];
+  const lockOf = (pid) => put(join(b.folder, `merge-${pid}.lock`), "");
+  const alive = lockOf(process.pid);
+  const past = new Date(Date.now() - 86400000);
+  utimesSync(alive, past, past);
+  refuses(b.merge(...calls[0]), new RegExp(`process ${process.pid}\\)\\. Wait`));
+  assert.ok(existsSync(alive));
+  rmSync(alive);
+
+  lockOf(spawnSync("true").pid);
+  const results = await mergesAtOnce(b, ...calls);
+  assert.deepEqual(results.map(({ status, waits }) => [status, waits]).sort(), [[0, false], [1, true]], results.map(say).join("\n"));
+  noLock(b);
 });
 
 test("a joined review is due after three merges", () => {
@@ -683,6 +810,18 @@ test("a taken lock loses the write and nothing else, and a lock left behind is r
   put(join(lib.leadsFolder(), "broken.json"), "{");
   assert.equal(lib.readRecord("broken"), null);
   assert.equal(lib.updateRecord("nobody", () => {}), false);
+});
+
+test("updateJob writes nothing when change says so", () => {
+  const j = job();
+  const [path, before] = [join(j.folder, "job.json"), j.job()];
+  const past = new Date(Date.now() - 60000);
+  utimesSync(path, past, past);
+  assert.deepEqual(lib.updateJob(j.folder, () => false), before);
+  assert.deepEqual(j.job(), before);
+  assert.equal(statSync(path).mtimeMs, past.getTime());
+  assert.equal(lib.updateJob(j.folder, (content) => void (content.mark = 1)).mark, 1);
+  assert.equal(j.job().mark, 1);
 });
 
 test("a text names registered folders and milestone files by their full path only", () => {
