@@ -34,7 +34,8 @@ const unreadable = () => {
 // The simple commands in a shell command, those inside ( ), $( ) and backticks included, each as {words, redirects, cwd}.
 // A word is {text, known}; known is false when the shell still changes it. cwd follows each cd, and is undefined when that is not certain.
 // Throws when the command cannot be read with certainty. Of a heredoc only the commands inside its text count.
-function readShell(source, startIn) {
+// With isText the source is such a text. What cannot be read in it ends its reading, not that of the whole command.
+function readShell(source, startIn, isText = false) {
   const commands = [];
   let i = 0;
   const take = (pattern) => {
@@ -114,8 +115,8 @@ function readShell(source, startIn) {
             if ((indented ? line.replace(/^\t+/, "") : line) === mark) break;
             body += `${line}\n`;
           }
-          // The shell runs $( ) and backticks in the body, as in double quotes, unless the mark is quoted.
-          if (!quoted && /\$\(|`/.test(body)) commands.push(...readShell(`: "${body.replace(/"/g, "")}"`, cwd));
+          // The shell runs $( ) and backticks in the body unless the mark is quoted.
+          if (!quoted) commands.push(...readShell(body, cwd, true));
         }
         heredocs = [];
         continue;
@@ -141,7 +142,21 @@ function readShell(source, startIn) {
     }
   }
 
-  list(false, startIn);
+  function text(cwd) {
+    while (i < source.length) {
+      if (take(/[^\\$`]+|\\[\s\S]?|\$(?!\((?!\())/y)) continue;
+      const word = { text: "", known: true };
+      if (source[i] === "$") dollar(word, cwd);
+      else backticks(word, cwd);
+    }
+  }
+
+  if (!isText) list(false, startIn);
+  else {
+    try {
+      text(startIn);
+    } catch {}
+  }
   return commands;
 }
 
@@ -322,9 +337,11 @@ function gitLines(dir, ...args) {
 
 // The branch that a git checkout or switch goes to, "unknown", or undefined when it only takes files.
 function branchAfter(dir, rest) {
-  if (rest.some(({ text }) => text === "--")) return undefined;
+  const dashes = rest.findIndex(({ text }) => text === "--");
+  if (dashes >= 0 && dashes < rest.length - 1) return undefined;
+  if (rest.some(({ text }) => /^(-d|--detach)$/.test(text))) return "unknown";
   const [to, ...more] = rest.filter(({ text }) => text === "-" || !text.startsWith("-"));
-  const creates = rest.some(({ text }) => /^-[bBcC]$/.test(text));
+  const creates = rest.some(({ text }) => /^(-[bBcC]|--create|--force-create|--orphan)$/.test(text));
   if (more.length > 0 && !creates) return undefined;
   if (!to?.known || to.text === "-") return to && "unknown";
   const ref = `refs/heads/${to.text}`;
@@ -401,7 +418,7 @@ function readingReminder(event, tool, record, job) {
   let reads = 0;
   updateSession(record.threadId, event.session_id, (session) => void (session.reads = reads = reading ? session.reads + 1 : 0));
   if (reads === 0 || reads % REMIND_EVERY !== 0) return undefined;
-  // Seen live on Claude. For Codex it is assumed that context without a decision reaches the model.
+  // Seen live on Claude and Codex: context without a decision reaches the model.
   return { additionalContext: `pstack lead: ${reads} reading calls in a row. If this answers a question rather than checks a result, send it out to a read-only child.` };
 }
 
@@ -440,7 +457,7 @@ function hasFailed(response) {
   if (answer?.exit_code ?? answer?.exitCode ?? answer?.metadata?.exit_code) return true;
   // Only a plain text mixes the program's own errors with what it read.
   const text = typeof answer === "string" ? answer : answer?.output;
-  return /^\s*(<tool_use_error>|Error\b|(process exited with|exit) code:? [1-9]|(cat|head|tail|sed): )/i.test(String(text ?? ""));
+  return /^\s*(<tool_use_error>|Error:|(process exited with|exit) code:? [1-9]|(cat|head|tail|sed): )/i.test(String(text ?? ""));
 }
 
 function recordLaunches(event, tool, record, job) {

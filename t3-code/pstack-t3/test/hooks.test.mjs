@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { tempDir } from "./temp.mjs";
 
 const path = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url));
 const put = (file, content) => {
@@ -18,7 +18,7 @@ const mode = (file) => statSync(file).mode & 0o777;
 
 // A temporary home with ~/.claude, a second Claude home and ~/.codex, as T3 Code's settings name them.
 function world() {
-  const home = mkdtempSync(join(tmpdir(), "pstack-hooks-"));
+  const home = tempDir("pstack-hooks-");
   const env = { PATH: process.env.PATH, HOME: home };
   const run = (...args) => {
     const { status, stdout, stderr } = spawnSync(process.execPath, [path("scripts/hooks.mjs"), ...args], { encoding: "utf8", env });
@@ -248,8 +248,16 @@ test("a settings file that is a link stays a link, and its target changes once",
   assertInstalled(join(w.home, "dotfiles/codex.json"), "codex");
   w.passes("remove", "--yes");
   assert.equal(read(shared), FILLED["no hooks"]);
-  assert.deepEqual(readdirSync(join(w.home, "dotfiles")), ["claude.json"]);
+  assert.deepEqual(readdirSync(join(w.home, "dotfiles")), ["claude.json", "claude.json.before-pstack"]);
   for (const link of [w.claude, w.two, w.codex]) assert.ok(lstatSync(link).isSymbolicLink());
+
+  // The user's own empty file is kept, also when only the second home that uses it is cleaned.
+  const empty = world();
+  const file = put(join(empty.home, "dotfiles/claude.json"), "{}\n");
+  for (const link of [empty.claude, empty.two]) symlinkSync("../dotfiles/claude.json", link);
+  empty.passes("install", "--yes");
+  assert.doesNotMatch(empty.passes("remove", "--yes", "--home", "claude=~/.claude_two"), /delete/);
+  assert.equal(read(file), "{}\n");
 });
 
 test("a file that cannot be written is refused before any home is changed", { skip: process.getuid?.() === 0 && "root can write everything" }, () => {
@@ -258,6 +266,58 @@ test("a file that cannot be written is refused before any home is changed", { sk
   const before = snapshot(w.home);
   w.refuses(/cannot be written/, "install", "--yes");
   assert.deepEqual(snapshot(w.home), before);
+});
+
+test("a backup that cannot be made is refused before any home is changed", () => {
+  const w = world();
+  put(w.claude, "{}\n");
+  put(w.codex, "{}\n");
+  symlinkSync("gone", `${w.codex}.before-pstack`);
+  const before = snapshot(w.home);
+  w.refuses(/hooks\.json\.before-pstack is a link to a file that does not exist/, "install", "--yes");
+  assert.deepEqual(snapshot(w.home), before);
+});
+
+test("of a key written twice the last one counts, and an edit that would bring back an earlier one is refused", () => {
+  const group = (command) => `[{"hooks": [{"type": "command", "command": "${command}"}]}]`;
+  const w = world();
+  put(w.claude, `{"hooks": {"Stop": ${group("old")}}, "hooks": {"Stop": ${group("new")}}}`);
+  w.passes("install", "--yes");
+  assertInstalled(w.claude, "claude");
+  assert.equal(json(w.claude).hooks.Stop[0].hooks[0].command, "new");
+
+  for (const [first, why] of [["own-hook", /cannot be changed without touching/], [`sh ~/.agents/${OURS}`, /written twice/]]) {
+    const twice = world();
+    put(twice.claude, `{"hooks": {"PreToolUse": ${group(first)}, "PreToolUse": ${group(`sh ~/.agents/${OURS}`)}}}`);
+    const before = snapshot(twice.home);
+    twice.refuses(why, "remove", "--yes");
+    assert.deepEqual(snapshot(twice.home), before);
+  }
+});
+
+test("bytes that are not UTF-8 are refused, and so is a file that changes during the install", () => {
+  const w = world();
+  writeFileSync(w.claude, Buffer.from([0x7b, 0x22, 0x61, 0x22, 0x3a, 0x22, 0xff, 0x22, 0x7d]));
+  w.refuses(/not valid JSON/, "install", "--yes");
+  assert.equal(readFileSync(w.claude)[6], 0xff);
+
+  const busy = world();
+  put(busy.claude, "{}\n");
+  const other = put(join(busy.home, "other.mjs"), `import fs from "node:fs"; import { syncBuiltinESMExports } from "node:module";
+const real = fs.accessSync; fs.accessSync = (path, mode) => { real(path, mode); if (path === ${JSON.stringify(busy.claude)}) fs.writeFileSync(path, '{"new": 1}'); }; syncBuiltinESMExports();`);
+  busy.env.NODE_OPTIONS = `--import=${other}`;
+  busy.refuses(/was changed by another program just now/, "install", "--yes");
+  assert.equal(read(busy.claude), '{"new": 1}');
+});
+
+test("an entry of ours that the user changed is never printed", () => {
+  const w = world();
+  put(w.claude, { model: "opus", hooks: { Stop: [{ hooks: [{ type: "command", command: `API_KEY=PRIVATE sh ~/.agents/${OURS}` }] }] } });
+  assert.match(w.passes("status"), /SessionStart: missing/);
+  const out = w.passes("remove", "--yes");
+  assert.match(out, /remove {2}Stop: our entry, which was changed/);
+  assert.doesNotMatch(out, /PRIVATE/);
+  assert.deepEqual(json(w.claude), { model: "opus" });
 });
 
 test("homes come from T3 Code's settings, each folder once, or from --home", () => {
@@ -314,6 +374,14 @@ test("link-instructions is safe to run twice", () => {
   assert.equal(readlinkSync(link), source);
   assert.ok(lstatSync(source).isFile());
   assert.ok(!existsSync(join(w.home, ".codex/CLAUDE.md")));
+  if (process.getuid?.() !== 0) {
+    rmSync(link);
+    const locked = join(w.home, ".claude_locked");
+    mkdirSync(locked, { mode: 0o500 });
+    w.refuses(/\.claude_locked cannot be written/, "link-instructions", "--yes", "--home", "claude=~/.claude_two", "--home", "claude=~/.claude_locked");
+    assert.ok(!existsSync(link));
+    w.passes("link-instructions", "--yes");
+  }
   w.passes("install", "--yes");
   w.passes("remove", "--yes");
   assert.equal(readlinkSync(link), source);
@@ -325,10 +393,11 @@ test("status names a missing event and the OFF file", () => {
   put(join(w.home, ".claude/CLAUDE.md"), "shared\n");
   const data = json(w.two);
   delete data.hooks.PreToolUse;
+  data.disableAllHooks = true;
   put(w.two, data);
   put(w.codex, "{ broken");
   const first = w.passes("status");
-  assert.match(first, /\.claude_two \(Claude Code\)\n {2}SessionStart: installed\n {2}PreToolUse: missing\n {2}PostToolUse: installed\n {2}CLAUDE\.md: missing/);
+  assert.match(first, /\.claude_two \(Claude Code\)\n {2}SessionStart: installed\n {2}PreToolUse: missing\n {2}PostToolUse: installed\n {2}disableAllHooks is on in this file, so no hook runs\n {2}CLAUDE\.md: missing/);
   assert.match(first, /\.codex\/hooks\.json is not valid JSON/);
   assert.match(first, /Script: missing/);
   assert.match(first, /Switch: on\nLeads now: none\nLast error: none/);

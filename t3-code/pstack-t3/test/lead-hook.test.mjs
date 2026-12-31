@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import * as lib from "../adapter/tools/lead-lib.mjs";
 import { FULL_PLAN, HOME, OUTLINE, building, discussion, job, milestoneText, passes, put, run, tool } from "./lead-fixtures.mjs";
+import { tempDir } from "./temp.mjs";
 
 // The installed tree, as the hook finds it: ~/.agents/pstack-t3 with the tools and the skill.
 const PSTACK = join(HOME, ".agents/pstack-t3");
@@ -87,12 +88,12 @@ test("silent and exit 0 with no thread id, no record, a broken record, an agent_
     [send({ ...event, agent_id: "a1" }, lead), "a native subagent"],
     [send({ ...event, transcript_path: "/x/session-1/subagents/agent-1.jsonl" }, lead), "a subagent's transcript"],
     [send({ ...event, hook_event_name: "Stop" }, lead), "an event it does not know"],
-    [send(event, { ...lead, HOME: mkdtempSync(join(tmpdir(), "pstack-hook-empty-")) }), "another home"],
+    [send(event, { ...lead, HOME: tempDir("pstack-hook-empty-") }), "another home"],
   ], silent);
   assert.deepEqual(errors(), []);
 
   // An ordinary session ends before Node starts: this node would leave a mark.
-  const bin = mkdtempSync(join(tmpdir(), "pstack-hook-bin-"));
+  const bin = tempDir("pstack-hook-bin-");
   const mark = join(bin, "started");
   writeFileSync(join(bin, "node"), `#!/bin/sh\ntouch "${mark}"\nexit 7\n`, { mode: 0o755 });
   const PATH = `${bin}:${process.env.PATH}`;
@@ -118,7 +119,7 @@ test("silent and exit 0 with no thread id, no record, a broken record, an agent_
   rmSync(mark);
   silent(await send(event, { ...lead, PATH }), "OFF");
   rmSync(join(lib.leadsFolder(), "OFF"));
-  const home = mkdtempSync(join(tmpdir(), "pstack-hook-home-"));
+  const home = tempDir("pstack-hook-home-");
   put(join(home, ".agents/leads", `${j.thread}.json`), "{}");
   silent(await send(event, { ...lead, PATH, HOME: home }), "no lead-hook.mjs");
   assert.ok(!existsSync(mark));
@@ -224,6 +225,9 @@ test("after a compaction only the reread and lead.mjs pass; a Read that failed o
   await hook.ran(`tail -n 5 ${SKILL}`, { stdout: "Error handling: as the user said\n", stderr: "", interrupted: false });
   pass(await hook.bash("npm test"), "a file whose text starts with Error");
   await hook.starts("compact");
+  await hook.ran(`tail -n 5 ${SKILL}`, "Error handling: as the user said\n");
+  pass(await hook.bash("npm test"), "the same as a plain text");
+  await hook.starts("compact");
   await hook.after("Read", { file_path: "~/.agents/pstack-t3/skills/orchestrate/SKILL.md" }, { type: "text", file: {} });
   pass(await hook.bash("npm test"), "a path with ~");
 });
@@ -256,12 +260,12 @@ test("git merge and cherry-pick on the working branch are refused, also through 
   b.git("worktree", "add", "-q", side, "other");
   const elsewhere = { cwd: b.root };
   await all([
-    ...["git merge x", "git cherry-pick abc", "git merge --no-ff x", "npm test && git merge x", "echo a; git merge x", "true\ngit merge x", "(cd src && git merge x)", "if git merge x; then echo a; fi", "echo $(git merge x)", "echo `git merge x`", "git -c user.name=t merge x", '"git" merge "$SHA" -m "$(cat <<\'EOF\'\nit\'s here\nEOF\n)"', "cat <<'EOF'\nit's text\nEOF\ngit merge x", "git merge x # --abort", "git checkout src/a.ts && git merge x", "git checkout other src/a.ts && git merge x", "cat <<EOF\n$(git merge x)\nEOF", "cat <<-EOF\n\tsay \"`git merge x`\"\n\tEOF", "git -C . merge x", `cd ${side} && cd ${b.project} && git merge x`, "GIT_EDITOR=true git merge x"].map((command) => [hook.bash(command), command]),
+    ...["git merge x", "git cherry-pick abc", "git merge --no-ff x", "npm test && git merge x", "echo a; git merge x", "true\ngit merge x", "(cd src && git merge x)", "if git merge x; then echo a; fi", "echo $(git merge x)", "echo `git merge x`", "git -c user.name=t merge x", '"git" merge "$SHA" -m "$(cat <<\'EOF\'\nit\'s here\nEOF\n)"', "cat <<'EOF'\nit's text\nEOF\ngit merge x", "git merge x # --abort", "git checkout src/a.ts && git merge x", "git checkout other src/a.ts && git merge x", "cat <<EOF\n$(git merge x)\nEOF", "cat <<EOF\n$((1+2))\nEOF\ngit merge x", "cat <<EOF\n${A:-$(date)}\nEOF\ngit merge x", "cat <<EOF\n$(broken\nEOF\ngit merge x", 'cat <<EOF\n{"a": \\"$(git merge x)\\"}\nEOF', 'cat <<EOF\n$(git -c user.name="a b" merge x)\nEOF', "cat <<-EOF\n\tsay \"`git merge x`\"\n\tEOF", "git -C . merge x", `cd ${side} && cd ${b.project} && git merge x`, "GIT_EDITOR=true git merge x"].map((command) => [hook.bash(command), command]),
     ...[`git -C ${b.project} merge x`, `cd ${b.project} && git merge x`, `cd ${b.project}\ngit cherry-pick x`, `cd "${b.root}/project"; git merge x`, `git -C ${b.root} -C project merge x`].map((command) => [hook.bash(command, elsewhere), command]),
     [hook.bash(`git -C ${b.project} merge x`, { cwd: side }), "from a worktree"],
   ], refusedBy("merge"));
   await all([
-    ...["git merge --abort", "git merge --continue", "git cherry-pick --quit", "git merge-base a b", "git mergetool", "git log --merges", 'git commit -m "then git merge x"', "git commit -m 'a; git merge x'", "git commit -F - <<EOF\ngit merge x\nEOF", "cat <<'EOF'\n$(git merge x)\nEOF", "cat <<EOF\n\\$(git merge x) \\`git merge x\\`\nEOF", 'echo "a\ngit merge x"', "echo git merge x", "# git merge x", `git -C ${side} merge work`, `cd ${side} && git merge work`, "git checkout other && git merge work", "git switch -c new && git merge x", `node ${LEAD} merge 01 --head x`, 'cd "$DIR" && git merge x', "git merge x && echo 'open", "f() { git merge x; }", `git -C ${tmpdir()} merge x`].map((command) => [hook.bash(command), command]),
+    ...["git merge --abort", "git merge --continue", "git cherry-pick --quit", "git merge-base a b", "git mergetool", "git log --merges", 'git commit -m "then git merge x"', "git commit -m 'a; git merge x'", "git commit -F - <<EOF\ngit merge x\nEOF", "cat <<'EOF'\n$(git merge x)\nEOF", 'cat <<EOF\n$(echo "a; git merge x")\nEOF', 'cat <<EOF\n$(git log --grep="a\ngit merge x")\nEOF', "git switch --create new && git merge x", "git switch --detach HEAD && git merge x", "git checkout --orphan zz && git merge x", "git checkout other -- && git merge x", "cat <<EOF\n\\$(git merge x) \\`git merge x\\`\nEOF", 'echo "a\ngit merge x"', "echo git merge x", "# git merge x", `git -C ${side} merge work`, `cd ${side} && git merge work`, "git checkout other && git merge work", "git switch -c new && git merge x", `node ${LEAD} merge 01 --head x`, 'cd "$DIR" && git merge x', "git merge x && echo 'open", "f() { git merge x; }", `git -C ${tmpdir()} merge x`].map((command) => [hook.bash(command), command]),
     [hook.bash("git merge work", { cwd: side }), "another branch"],
   ], pass);
 

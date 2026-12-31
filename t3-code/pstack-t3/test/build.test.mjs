@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { chmodSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { build, check, inLinkedWorktree, link, linkInstall, tilde, write } from "../scripts/build.mjs";
+import { tempDir } from "./temp.mjs";
 
 function put(root, path, body) {
   mkdirSync(join(root, path, ".."), { recursive: true });
@@ -13,7 +14,7 @@ function put(root, path, body) {
 }
 
 function fixture({ extraTerm = "" } = {}) {
-  const root = mkdtempSync(join(tmpdir(), "pstack-t3-up-"));
+  const root = tempDir("pstack-t3-up-");
   put(root, "scripts/generate-pstack-harness-trees.mjs", `const TERMS = [\n  { key: "\`Task\`", re: /x/ },\n  { key: '\`environment: "cloud"\`', re: /y/ },${extraTerm}\n];\n`);
   put(root, "pstack/plugin.json", JSON.stringify({ name: "pstack", version: "9.9.9" }));
   put(root, "pstack/LICENSE", "MIT\n");
@@ -35,7 +36,7 @@ function fixture({ extraTerm = "" } = {}) {
 }
 
 function scratch() {
-  const dir = mkdtempSync(join(tmpdir(), "pstack-t3-out-"));
+  const dir = tempDir("pstack-t3-out-");
   return { out: join(dir, "out"), models: join(dir, "models.md"), agentsSkills: join(dir, "agents"), claudeSkills: join(dir, "claude"), dir };
 }
 

@@ -10,7 +10,8 @@ import { isDeepStrictEqual } from "node:util";
 import { allRecords, leadsFolder } from "../adapter/tools/lead-lib.mjs";
 
 const HOOK = "pstack-t3/tools/lead-hook.sh";
-const COMMAND = `f="$HOME/.agents/${HOOK}"; [ ! -f "$f" ] || exec sh "$f"`;
+// No variable: Codex runs it in the login shell, and fish and csh set variables in another way.
+const COMMAND = `[ ! -f "$HOME/.agents/${HOOK}" ] || exec sh "$HOME/.agents/${HOOK}"`;
 const PROGRAMS = {
   claude: { name: "Claude Code", driver: "claudeAgent", folder: ".claude", file: "settings.json", after: "Read|Bash|mcp__t3-code__t3_thread_launch|mcp__t3-code__create_threads" },
   codex: { name: "Codex", driver: "codex", folder: ".codex", file: "hooks.json", after: "Bash|mcp__t3_code__t3_thread_launch|mcp__t3_code__create_threads" },
@@ -202,12 +203,13 @@ function restOf(data) {
 
 // ---- The change to one settings file ----
 
-const backupOf = ({ program, dir }) => join(dir, `${PROGRAMS[program].file}.before-pstack`);
+// Beside the file itself, not beside a link to it, because several homes can share one file.
+const backupOf = (target) => `${target}.before-pstack`;
 
 // What the file held before the first install. Without a backup the installer made the file.
-function firstState(home) {
+function firstState(target) {
   try {
-    return parse(readFileSync(backupOf(home)), backupOf(home));
+    return parse(readFileSync(backupOf(target)), backupOf(target));
   } catch {
     return {};
   }
@@ -245,9 +247,9 @@ function planFor(home, wanted) {
     text = append(text, ["hooks", event], entry);
   }
 
-  const first = firstState(home);
+  const first = firstState(target);
   for (const { event, group, index, hook } of ours.filter((one) => !kept.has(one)).reverse()) {
-    steps.push(`remove  ${event}: ${JSON.stringify(hook)}`);
+    steps.push(`remove  ${event}: ${isDeepStrictEqual(hook, handler) ? JSON.stringify(hook) : "our entry, which was changed"}`);
     const isEmpty = (...at) => find(text, at).items.length === 0;
     text = remove(text, ["hooks", event, group, "hooks", index]);
     if (isEmpty("hooks", event, group, "hooks")) text = remove(text, ["hooks", event, group]);
@@ -257,6 +259,10 @@ function planFor(home, wanted) {
 
   const after = parse(Buffer.from(text), path);
   if (!isDeepStrictEqual(restOf(after), restOf(before))) refuse(`${shown(path)} cannot be changed without touching what is already in it. Nothing was written.`);
+  if (steps.length > 0 && (oursIn(after).length !== Object.keys(wanted).length || Object.entries(wanted).some(([event, entry]) => stateOf(after, event, entry) !== "installed"))) {
+    refuse(`${shown(path)} has a key that is written twice, so an older entry would come back. Correct it, then run this again. Nothing was written.`);
+  }
+  if (linkOf(backupOf(target)) !== undefined && !existsSync(backupOf(target))) refuse(`${shown(backupOf(target))} is a link to a file that does not exist. Delete it, then run this again. Nothing was written.`);
   try {
     if (steps.length > 0) for (const needed of [dirname(target), ...(bytes ? [target] : [])]) accessSync(needed, constants.W_OK);
   } catch {
@@ -265,17 +271,17 @@ function planFor(home, wanted) {
   const places = placesOf(after);
   return {
     home, path, target, bytes, text, steps,
-    backup: bytes && ours.length === 0 && !removing && !existsSync(backupOf(home)),
-    deletes: removing && steps.length > 0 && Object.keys(after).length === 0 && !existsSync(backupOf(home)),
+    backup: bytes && ours.length === 0 && !removing && !existsSync(backupOf(target)),
+    deletes: removing && steps.length > 0 && Object.keys(after).length === 0 && !existsSync(backupOf(target)),
     moved: [...new Set(placesOf(before).filter((place, i) => place !== places[i]).map((place) => place.split(":")[0]))],
   };
 }
 
-function writePlan({ home, path, target, bytes, text, backup, deletes }) {
+function writePlan({ path, target, bytes, text, backup, deletes }) {
   const now = existsSync(target) ? readFileSync(target) : undefined;
   if (bytes ? !now?.equals(bytes) : now) refuse(`${shown(path)} was changed by another program just now. Run this again.`);
   const mode = bytes ? statSync(target).mode & 0o7777 : 0o600;
-  if (backup) writeFileSync(backupOf(home), bytes, { flag: "wx", mode });
+  if (backup) writeFileSync(backupOf(target), bytes, { flag: "wx", mode });
   if (deletes) return unlinkSync(target);
   const draft = `${target}.${process.pid}.tmp`;
   try {
@@ -313,7 +319,7 @@ function changeHooks({ homes, yes, again }, installing) {
     }
     console.log(`  ${shown(path)}${bytes ? "" : ", a new file"}${linkOf(path) === undefined ? "" : `, a link to ${shown(plan.target)}, which is what changes`}`);
     for (const step of steps) console.log(`  ${step}`);
-    if (backup) console.log(`  copy    the file as it is now to ${shown(backupOf(home))}`);
+    if (backup) console.log(`  copy    the file as it is now to ${shown(backupOf(plan.target))}`);
     if (deletes) console.log("  delete  the file, which install-hooks made and which is empty then");
     if (home.program === "codex" && moved.length > 0) console.log(`  NOTE    this moves your own entries under ${moved.join(" and ")}, so Codex asks you to approve those again`);
     if (yes) {
@@ -340,6 +346,13 @@ function linkInstructions({ homes, yes, again }) {
     if (state === "missing") missing.push(join(dir, "CLAUDE.md"));
     else if (state !== "linked") refuse(`${shown(join(dir, "CLAUDE.md"))} exists and is not a link to ${shown(source)}. Nothing was linked. Move what you want to keep into ${shown(source)}, delete that file, and run this again.`);
     else console.log(`${shown(join(dir, "CLAUDE.md"))} is already linked`);
+  }
+  for (const path of missing) {
+    try {
+      accessSync(dirname(path), constants.W_OK);
+    } catch {
+      refuse(`${shown(dirname(path))} cannot be written. Nothing was linked.`);
+    }
   }
   for (const path of missing) {
     if (yes) symlinkSync(source, path);

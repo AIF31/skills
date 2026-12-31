@@ -122,7 +122,7 @@ Run these in `t3-code/pstack-t3`, after `npm run install-skills`:
 | `npm run link-instructions -- --yes` | Links `CLAUDE.md` in your other Claude logins to `~/.claude/CLAUDE.md`, so all read the same instructions. It never replaces a file, and `remove-hooks` leaves the link |
 
 - It finds `~/.claude`, `~/.codex`, and the other logins in T3 Code's settings. To choose them yourself, add `--home claude=<dir>` or `--home codex=<dir>`, once for each.
-- It edits `settings.json` for Claude Code and `hooks.json` for Codex, and leaves your own entries as they are. The first install keeps a copy beside the file, ending in `.before-pstack`. That copy is never replaced or deleted, and it holds whatever the file held, so keep it as private.
+- It edits `settings.json` for Claude Code and `hooks.json` for Codex, and leaves your own entries as they are. The first install keeps a copy beside the file, ending in `.before-pstack`; for a link, beside the file it leads to. That copy is never replaced or deleted, and it holds whatever the file held, so keep it as private.
 - **Codex needs your approval.** After an install, open `codex` in a terminal, type `/hooks`, and approve the entries. Until then Codex skips them. Codex asks again when an entry changes or moves. `remove-hooks` says when it moves one of yours.
 - A session that was open during the install may need **Restart agent session**.
 - To switch the checks off without removing them, run `mkdir -p ~/.agents/leads && touch ~/.agents/leads/OFF`. Delete that file to switch them on again. It counts for every lead at once.

@@ -382,7 +382,7 @@ function merge(options, [value]) {
 // ---- Status ----
 
 function hooksState(job) {
-  const path = job.lead === "codex" ? join(homedir(), ".codex", "hooks.json") : join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "settings.json");
+  const path = job.lead === "codex" ? join(process.env.CODEX_HOME || join(homedir(), ".codex"), "hooks.json") : join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "settings.json");
   if (!contentsOf(path).includes(HOOK)) return `not installed in ${path}. Follow the skill's text, and run ${TOOL} launched after each launch`;
   const off = join(leadsFolder(), "OFF");
   return existsSync(off) ? `installed in ${path}, but switched off by ${off}` : `installed in ${path}`;

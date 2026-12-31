@@ -2,13 +2,13 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { tempDir } from "./temp.mjs";
 
 // Everything below runs with a temporary home, so the real registry, settings and task log are never touched.
-export const HOME = mkdtempSync(join(tmpdir(), "pstack-lead-home-"));
+export const HOME = tempDir("pstack-lead-home-");
 Object.assign(process.env, {
   HOME,
   PSTACK_TASK_LOG: join(HOME, "task-log.jsonl"),
@@ -78,7 +78,7 @@ export const CHECKER = "Task: task-1\nModel: gemini-4-neon\nFamily: Gemini\n\nFA
 
 // A project with two lines in src/a.ts and a plan folder that a complete discussion left behind.
 export function job({ thread = `thread-${Math.random()}`, lead = "claude", seat = "claude", start = true } = {}) {
-  const root = mkdtempSync(join(tmpdir(), "pstack-lead-job-"));
+  const root = tempDir("pstack-lead-job-");
   const project = join(root, "project");
   const folder = join(root, "plan");
   put(join(project, "src/a.ts"), "one\ntwo\n");
