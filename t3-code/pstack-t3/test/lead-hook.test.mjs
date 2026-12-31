@@ -378,7 +378,7 @@ test("before the first approval a project edit is refused each time; later one i
   await all([
     [first.before("Write", { file_path: "src/new/b.ts", content: "" }), "a relative path"],
     [first.before("NotebookEdit", { notebook_path: join(early.project, "n.ipynb") }), "a notebook"],
-    [first.edit("~/early/src/a.ts"), "a path with ~"],
+    [first.before("Edit", { file_path: "~/early/src/a.ts" }, { cwd: early.root }), "a path with ~"],
     [first.before("MultiEdit", { file_path: join(early.project, "src/a.ts") }), "MultiEdit"],
   ], refusedBy("edit"));
   await all([[first.edit(join(early.folder, "plan.md")), "the plan folder"], [first.edit(join(early.root, "throwaway/x.ts")), "a throwaway folder"], [first.edit(`${early.project}-2/x.ts`), "a neighbour"]], pass);

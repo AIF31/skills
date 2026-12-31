@@ -741,7 +741,7 @@
   "test/build.test.mjs": "9fd1ae14977b1ab22e19e07660349b90bcd67ff6e1b2c0a6fab1011f46f50623",
   "test/hooks.test.mjs": "3bb60250b8536d08bc36bb2124c3bf36b54ca2339836467f8a96d7625b09cbda",
   "test/lead-fixtures.mjs": "f80e9f21f2d8a22859ae46304b318d2cd63cd6e77ed3377404703c4ec7d3a8ce",
-  "test/lead-hook.test.mjs": "165db9d5db5b4a280abb10380dd30f832c0df718dcf177901e1776122f895a2c",
+  "test/lead-hook.test.mjs": "e365c3f029816e5eb7024728a15e4145286053d7857c7d2bae6b5e904e3c0686",
   "test/lead.test.mjs": "43a29dd850fff6d0d57ded01f0db3c064ac9f795351ca79b88ddce5ea5c7b0c9",
   "test/tools.test.mjs": "b050dd2d45f1a2640dd1a24c2597319c831dd7d28320bbb9599d08d743b41816"
 }
