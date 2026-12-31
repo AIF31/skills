@@ -30,8 +30,8 @@ Starting from a plan the user already approved: put a copy of the plan in the pl
 
 Read `{{PSTACK}}/skills/discuss/SKILL.md` and follow its steps 1 to 5. The plan folder from step 1 is the only place this job keeps its records. Its milestones go to `milestone builder` sessions, whatever Team routing's Route says, so tell its checker. The combined plan adds:
 
-- **One file per milestone**, `milestones/NN-<slug>.md`, from the template in [briefs.md](references/briefs.md#milestone-file). A milestone is one result a person can see or run, small enough for one session to finish without a compaction. Cut by result, never by layer: "a user can add an expense", not "all the rules" and later "all the screens".
-- **00 is the base**: the project's checks as one command, CI running it, shared types and contracts, and tests that can run in several worktrees at once (own ports, databases, and temporary folders). Leave out what the project already has.
+- **One file per milestone**, `milestones/NN-<slug>.md`, from the template in [briefs.md](references/briefs.md#milestone-file). A milestone is one result a person can see or run, small enough for one session to finish below about 200,000 tokens of context, because every call pays for all of it. Cut by result, never by layer: "a user can add an expense", not "all the rules" and later "all the screens".
+- **00 is the base**: the project's checks as one command, CI running it, shared types and contracts, and tests that can run in several worktrees at once (own ports, databases, and temporary folders), with one command that runs only the tests of given files or folders and prints only failures and totals. Slow tests, such as those in a browser, run in parallel groups, and repeat on a second screen size only where it behaves differently. Leave out what the project already has.
 - **01 is the thinnest path that works end to end.** The user judges the real thing on it.
 - **Needs and folders.** Each milestone names the milestones it needs and the folders it owns. Two that own the same folder never run together. Shared files belong to the lead.
 - **Risk**, by Route in Team routing.
@@ -72,16 +72,18 @@ When 01 is merged, show the user how to see it working, ask what to change, and 
 **Gate.** When a session reports done, in this order:
 
 1. `lead.mjs scope NN --head <sha> --worktree <its worktree>`. Accept a trivial outside edit with a reason at the merge; send anything else back.
-2. Run its check command and its demo yourself, on its commit.
+2. Do its demo yourself, on its commit. Run no tests here: the session ran the ones it touches, and the merge in 6 runs them all.
 3. Read the whole diff when the milestone is risky or the diff is under about 500 lines, without tests and generated files. Otherwise read the contracts, permissions, writes to stored data, and anything the report says it had to interpret.
 4. **Review, always before the merge and always started by you.** One fresh `delegate_task` with the reviewer brief in [briefs.md](references/briefs.md#reviewer-brief). A Gemini reviewer uses `isolation: "shared"` and reads only through `git show`, `git diff`, and `git grep` with the SHAs: its sandbox cannot reach the repository from a worktree. It never opens files in the checkout, which is on another commit. Over about 1,500 lines, one reviewer per area.
-5. Drop findings you can show are wrong. Send the rest to the session, which fixes each with a test that fails first. A fix for something serious gets one more review. After two rounds, what is still open goes to the user.
-6. Merge with `lead.mjs merge` (`--help` lists its options). It checks the folders, wants the review and what you did and saw in the demo, merges, runs every check, undoes a merge that fails, and writes the log and task log. A failed one goes back to its session before anything starts from it. A break found after another session started from it is fixed forward, never undone, or that session's merge would bring it back.
+5. Drop findings you can show are wrong. Send the rest to the session, which fixes each with a test that fails first. Then read the fixes yourself, and merge with `--reviewed` at the reviewed commit and `--unreviewed "<what the fixes changed>"`. **One review per milestone**: only a fix that redesigned a risky part gets a second look, at that fix alone. What is still open after that goes to the user.
+6. Merge with `lead.mjs merge` (`--help` lists its options). It checks the folders, wants the review and what you did and saw in the demo, merges, runs every check (the only full run a milestone gets), undoes a merge that fails, and writes the log and task log. A failed one goes back to its session before anything starts from it. A break found after another session started from it is fixed forward, never undone, or that session's merge would bring it back.
 7. Fill in the section `## Result` at the end of the milestone file, and the row in `state.md`. The text above that section is what the user approved: a change there needs their yes again.
 
 **Who reviews.** The `review of <family> work` role for the author's family. When it is unavailable or out of quota, `unavailable backup`. When that is out too, a fresh agent of the author's own family, `claude` for Claude work, at the milestone's own effort: medium or high. For a joined review or another mix of authors, use Model policy's mixed-authorship rule, then a fresh agent of an author's family at high, `claude` when it is one. Never use a model marked `(smaller)`, nor another model from the same provider in its place. Do not ask: say in one line who reviews, and mark a review by the author's own family `same-family` in `state.md`. This replaces the review rows of Team routing and Model policy for milestones. When a limit stops a reviewer, confirm that the next choice can run, then cancel the stopped one before you start it, or T3 Code restarts it later and both report. When no choice can run, cancel nothing and follow "When no backup can run" in Team routing.
 
-**Joined review.** After every two or three merges, and once on the final commit, a fresh reviewer reads the working branch for what falls between milestones, with the joined brief in [briefs.md](references/briefs.md#joined-review-brief). List the `same-family` milestones in it. Record it with `lead.mjs joined`. Fix what it finds before the next launch that builds on it. Then tell the user what they can look at now, and keep going without waiting.
+**Joined review.** Once, on the final commit, and in a job of more than six milestones also after every sixth merge: a fresh reviewer reads the working branch for what falls between milestones, with the joined brief in [briefs.md](references/briefs.md#joined-review-brief). List the `same-family` milestones in it. Record it with `lead.mjs joined`. Fix what it finds before the next launch that builds on it, and read those fixes yourself: they get no new joined review.
+
+After each merge, tell the user what they can look at now, and keep going without waiting.
 
 ## 6. Know when a session ends
 
@@ -106,7 +108,7 @@ A wake that brings nothing new gets one line, not a report. While anything runs,
 
 ## 8. Close
 
-1. The last joined review covers the final commit, CI passes, and every milestone file has its result and demo.
+1. The last joined review covers the final commit, or all but its own small fixes, CI passes, and every milestone file has its result and demo.
 2. Ask for the merge to the main branch, naming the branch, the target, and what goes in. Ask about pushing and publishing by name too. A yes to one is not a yes to the others.
 3. List the sessions the user can archive. T3 Code owns their worktrees; remove none.
 4. Run `lead.mjs status`, clear what it lists, then `lead.mjs stop`.

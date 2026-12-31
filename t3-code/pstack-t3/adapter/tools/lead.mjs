@@ -14,7 +14,7 @@ const TOOL = "lead.mjs";
 const HOOK = "pstack-t3/tools/lead-hook.sh";
 const FAMILY = { claude: "claude", codex: "gpt" };
 const SESSION = { claude: "CLAUDE_CODE_SESSION_ID", codex: "CODEX_THREAD_ID" };
-const JOINED_EVERY = 3;
+const JOINED_EVERY = 6;
 const STALE_DAYS = 30;
 const MERGE_LOCK = /^merge-(\d+)\.lock$/;
 

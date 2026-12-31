@@ -59,7 +59,7 @@ Goal: <one or two sentences>.
 Base commit: <full SHA>. Run `git rev-parse HEAD` first and stop if it differs. <Backup only: run `git checkout --detach <base SHA>` before that.>
 Read first: <paths>.
 You may write only: <paths or globs, or "nothing: report only">.
-Check: <command> must give <expected result>.
+Check: <command for only the tests this part touches> must give <expected result>. Finish the change first, then run it in one call that prints only failures. Do not run the whole suite: I run it once on the combined result.
 Commit after each working step. Stay in this checkout: no push, no merge, no other branch.
 If you need another file or the goal is unclear, stop and report BLOCKED.
 End with: PASS, ISSUES, or BLOCKED. Then your last commit SHA or "none", each command you ran with its result, and what you did not check.
@@ -70,9 +70,9 @@ End with: PASS, ISSUES, or BLOCKED. Then your last commit SHA or "none", each co
 For each result, in this order:
 
 1. Run `node ~/.agents/pstack-t3/tools/scope-check.mjs --base <sha> --head <sha> --worktree <worker checkout> --allow <glob> ...`, or `--read-only` for a report-only task, with the checkout's HEAD as `--head` when the worker made no commit. `git worktree list` shows the checkout; `--worktree` also checks files the worker left uncommitted. Exit 1 blocks the merge. Either send the work back or accept the extra files with a written reason.
-2. Read the whole diff, and run the check command yourself so that it really runs again: skip the build tool's saved results (Gradle: `--rerun --no-build-cache`). For a report, count the items against your own list.
-3. If the diff is risky, get exactly one review from a fresh agent of a different model family than its author, chosen under Model policy.
-4. Take the commit, if there is one, per Moving commits, then run the project's checks on the combined result. A test that fails once and then passes is reported, with whether it also fails on the base.
+2. Read the whole diff. Do not repeat the check here, because step 4 runs it with everything else. For a report, count the items against your own list.
+3. If the diff is risky, get exactly one review from a fresh agent of a different model family than its author, chosen under Model policy. Read the fixes to its findings yourself. Only a fix that redesigned a risky part gets a second look, at that fix alone.
+4. Take the commit, if there is one, per Moving commits. When every part that is ready has been taken, run the project's checks **once** on the combined result, so that they really run: skip the build tool's saved results (Gradle: `--rerun --no-build-cache`). When it fails, find the part at fault with its own check command. After a small fix, run only the tests it touches, and the whole suite again only before a push or a merge to the main branch. A test that fails once and then passes is reported, with whether it also fails on the base.
 
 A result is wrong when its check fails, it states something false, or it needs more work than one small edit or one missing item from you. A wrong result gets one more try: a new `delegate_task` with your findings. If that is wrong too, give the part to `worker default`.
 
