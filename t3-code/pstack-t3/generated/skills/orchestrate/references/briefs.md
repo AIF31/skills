@@ -17,7 +17,7 @@ Rules: <exact rules, formulas, and limits, or none>
 Decide first: <what must be settled before it starts, or none>
 Risk and effort: <normal: medium | risky: high, and why>
 Demo: <steps, and what is seen>
-Check: <command> gives <expected result>
+Check: <command for only the tests this milestone touches> gives <expected result>
 Out of scope: <what looks related and is not>
 
 ## Result
@@ -77,7 +77,7 @@ Author: <model>. Run `git checkout --detach <head SHA>` first and stop if it fai
 You only read files and run git. Do not edit, install, build, run tests, or start services: a request for permission would stop you, and nobody would see it.
 Read: <full path of the milestone file>, <job folder>/rules.md, <contracts>.
 The lead already ran these checks: <commands and results>.
-<Second round only: earlier findings, the answers, and the commits that fix them. Check those fixes and what they touch.>
+<Second look only, for a fix that redesigned a risky part: the finding, the answer, and the commits that fix it. Check that fix and what it touches, nothing else.>
 Report only problems that give a wrong result, lose or expose data, break something else, or miss the milestone's result. For each: severity, file and line, a concrete example that fails, and the smallest fix. No style, no extra features.
 End with: PASS, ISSUES, or BLOCKED, and what you did not check.
 ```

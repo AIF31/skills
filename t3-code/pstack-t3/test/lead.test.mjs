@@ -566,14 +566,15 @@ test("a merge lock is taken over only when its process is gone, by one run at a 
   noLock(b);
 });
 
-test("a joined review is due after three merges", () => {
-  const b = building({ "01": {}, "02": { Owns: "src/two/**" }, "03": { Owns: "src/three/**" } });
-  const results = ["one", "two", "three"].map((name, i) => {
+test("a joined review is due after six merges", () => {
+  const names = ["one", "two", "three", "four", "five", "six"];
+  const b = building(Object.fromEntries(names.map((name, i) => [`0${i + 1}`, { Owns: `src/${name}/**` }])));
+  const results = names.map((name, i) => {
     b.launched(`0${i + 1}`);
     return passes(b.merge(`0${i + 1}`, b.build(name, { [`src/${name}/x.ts`]: "x\n" })));
   });
-  assert.doesNotMatch(results[1], /Joined review due/);
-  assert.match(results[2], /Joined review due: 3 merges/);
+  assert.doesNotMatch(results[4], /Joined review due/);
+  assert.match(results[5], /Joined review due: 6 merges/);
 });
 
 test("start refuses a folder another thread leads, and take-over moves it", () => {
