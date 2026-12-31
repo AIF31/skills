@@ -197,6 +197,7 @@ function approve(options) {
         if (seat === job.leadSeat) problems.push(`--without ${seat}: that seat is yours. Write its plan and comments`);
         if (!why) problems.push(`--without ${seat} needs the reason`);
       }
+      if (discussion.seats.every((seat) => without.has(seat))) problems.push("--without covers every seat, so no plan was written");
       problems.push(...discussionProblems(discussion, job, without));
     }
     problems.push(...checkPlan(join(dir, "plan.md"), job).missing.map((text) => `plan.md: ${text}`));
@@ -220,7 +221,8 @@ function approve(options) {
   for (const { milestone, path, risky, discussion: from = dir } of files) {
     const before = approvalsOf(job).get(milestone);
     if (before && dirname(before.path) !== dirname(path)) problems.push(`milestone ${milestone} is already approved from ${before.path}. Give the new one a free number`);
-    if (risky && !external && job.discussions.find((entry) => entry.dir === from)?.light) problems.push(`milestone ${milestone} is risky, and a light discussion does not cover that. Run ${TOOL} discuss ${from} --seats <a,b> without --light, then finish its replies and checker`);
+    const source = job.discussions.find((entry) => entry.dir === from);
+    if (risky && !external && source?.light) problems.push(`milestone ${milestone} is risky, and a light discussion does not cover that. ${source.approvedAt ? "Discuss it in full in a new folder, under a free number" : `Run ${TOOL} discuss ${from} --seats <a,b> without --light, then finish its replies and checker`}`);
   }
   refuseAll(problems);
 

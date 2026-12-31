@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -325,6 +325,11 @@ test("approve takes a plan from elsewhere, and a seat that was unavailable", () 
   passes(j.lead("discuss", second, "--seats", "claude,neon"));
   refuses(j.lead("approve", "--discussion", second, "--words", "yes", "--without", "claude", "no time"), /that seat is yours/);
   passes(j.lead("approve", "--discussion", second, "--words", "yes", "--without", "neon", "at its limit"));
+
+  const third = discussion(join(j.root, "third"), { milestones: { "03": {} }, seats: ["neon", "sol"] });
+  j.setJob((content) => (content.leadSeat = "none"));
+  passes(j.lead("discuss", third, "--seats", "neon,sol"));
+  refuses(j.lead("approve", "--discussion", third, "--words", "yes", "--without", "neon", "limit", "--without", "sol", "limit"), /covers every seat/);
 });
 
 test("a milestone changed after approval is no longer approved, and filling in Result does not count as a change", () => {
@@ -524,6 +529,20 @@ test("stop refuses while commits have no review, and --force writes the reason",
   passes(b.lead("stop", "--force", "the user ended the job"));
   assert.match(b.log(), /stopped with --force: the user ended the job/);
   assert.equal(lib.readRecord(b.thread), null);
+});
+
+test("the same merge started twice at once is made and recorded once", async () => {
+  const b = building({ "01": {} }, "sleep 0.5");
+  b.launched("01");
+  const head = b.build("one", { "src/one/x.ts": "x\n" });
+  const before = taskLog().length;
+  const args = ["merge", "01", "--head", head, "--review", "t", "--reviewer", "neon", "--reviewed", head, "--issues", "0", "--rounds", "0", "--demo", "opened it and saw three rows"];
+  const start = () => new Promise((done) => spawn(process.execPath, [tool("lead.mjs"), ...args], { env: { ...process.env, ...b.env } }).on("close", done));
+  const first = start();
+  while (b.tip() === b.base) await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual(await Promise.all([first, start()]), [0, 0]);
+  assert.equal(b.git("rev-list", "--merges", "--count", "work"), "1");
+  assert.deepEqual([b.job().merges.length, b.job().reviews.length, taskLog().length - before], [1, 1, 1]);
 });
 
 test("a joined review is due after three merges", () => {
