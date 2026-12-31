@@ -133,7 +133,6 @@ Run these in `t3-code/pstack-t3`, after `npm run install-skills`:
 - After you switch the model or Codex starts a new session in the thread, the hook is silent until the lead runs `lead.mjs start` again with `--take-over`.
 - After a restart, Codex may not report a compaction, so the lead may not be told to read the skill again.
 - After a compaction it gets at most 4,500 characters of the job's state and orders. A Claude lead gets 9,000.
-- Two things are not yet confirmed in a live Codex session: that a refusal also stops T3 Code's own tools, such as a launch, and that the reading reminder reaches the model.
 - While a Codex job is open, each tool call in your other Codex sessions takes slightly longer, because the script must look up whose session it is. It still says nothing there.
 
 ## Change the bundle
